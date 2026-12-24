@@ -3,6 +3,7 @@ import { Command } from 'commander';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { MemoryStore } from './store.js';
+import { AgentmemoryStore } from './agentmemory/index.js';
 import { serveStdio } from './server.js';
 import { resolveStoreDir } from './util.js';
 import { pkgInfo } from './pkg.js';
@@ -20,6 +21,11 @@ const VERSION = pkgInfo().version;
 
 function storeFor(opts: { root?: string }): MemoryStore {
   return new MemoryStore(resolveStoreDir(opts.root));
+}
+
+function agentmemoryFor(opts: { root?: string }): AgentmemoryStore {
+  const store = storeFor(opts);
+  return new AgentmemoryStore(store.root);
 }
 
 /** Read piped stdin if available, else return ''. */
@@ -418,6 +424,492 @@ program
       process.exit(1);
     }
   });
+
+
+// --- task -------------------------------------------------------------------
+const task = new Command('task').description('Manage project tasks (claim/update/complete/fail/cancel).');
+
+task
+  .command('create')
+  .description('Create a new task (pending).')
+  .argument('<title>', 'Task title.')
+  .option('-d, --description <text>', 'Longer description.')
+  .option('-f, --files <list>', 'Comma-separated files this task touches.')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((title: string, opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const task = agentmemory.tasks.create({
+        title,
+        description: opts.description,
+        files: splitList(opts.files),
+      });
+      console.log(`Created task ${task.id} → "${task.title}" (${task.status})`);
+    } catch (err) {
+      fatalLog('task create', err);
+      process.exit(1);
+    }
+  });
+
+task
+  .command('claim')
+  .description('Claim an actionable task.')
+  .argument('<id>', 'Task id.')
+  .option('-a, --agent <agent>', 'Agent claiming the task (codex|claude-code|unknown).', 'codex')
+  .option('-n, --note <note>', 'Optional history note.')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((id: string, opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const task = agentmemory.tasks.claim(id, opts.agent, opts.note);
+      console.log(`Claimed task ${task.id} → "${task.title}" (${task.status}, owner ${task.owner})`);
+    } catch (err) {
+      fatalLog('task claim', err);
+      process.exit(1);
+    }
+  });
+
+task
+  .command('update')
+  .description('Update a task (status / progress / notes / files / result).')
+  .argument('<id>', 'Task id.')
+  .option('--status <status>', 'New status.')
+  .option('--progress <0..1>', 'Progress 0.0–1.0.', (v) => parseFloat(v))
+  .option('--notes <text>', 'Progress notes (replace).')
+  .option('--files <list>', 'Comma-separated file list (replace).')
+  .option('--result <text>', 'Result / note (replace).')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((id: string, opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const task = agentmemory.tasks.update(id, {
+        status: opts.status,
+        progress: opts.progress,
+        notes: opts.notes,
+        files: opts.files !== undefined ? splitList(opts.files) : undefined,
+        result: opts.result,
+      });
+      console.log(`Updated task ${task.id} (${task.status}, ${Math.round(task.progress * 100)}%)`);
+    } catch (err) {
+      fatalLog('task update', err);
+      process.exit(1);
+    }
+  });
+
+task
+  .command('complete')
+  .description('Mark a task completed.')
+  .argument('<id>', 'Task id.')
+  .option('--summary <text>', 'Optional result summary.')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((id: string, opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const task = agentmemory.tasks.complete(id, opts.summary);
+      console.log(`Completed task ${task.id} (${task.title}).`);
+      if (task.result) console.log(`  result: ${task.result}`);
+    } catch (err) {
+      fatalLog('task complete', err);
+      process.exit(1);
+    }
+  });
+
+task
+  .command('fail')
+  .description('Mark a task failed (re-claimable).')
+  .argument('<id>', 'Task id.')
+  .option('--reason <text>', 'Reason.')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((id: string, opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const task = agentmemory.tasks.fail(id, opts.reason);
+      console.log(`Failed task ${task.id} (${task.title}).`);
+    } catch (err) {
+      fatalLog('task fail', err);
+      process.exit(1);
+    }
+  });
+
+task
+  .command('cancel')
+  .description('Cancel a task.')
+  .argument('<id>', 'Task id.')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((id: string, opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const task = agentmemory.tasks.cancel(id);
+      console.log(`Cancelled task ${task.id} (${task.title}).`);
+    } catch (err) {
+      fatalLog('task cancel', err);
+      process.exit(1);
+    }
+  });
+
+task
+  .command('get')
+  .description('Show a task in full.')
+  .argument('<id>', 'Task id.')
+  .option('--json', 'Output JSON.')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((id: string, opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const task = agentmemory.tasks.get(id);
+      if (opts.json) {
+        console.log(JSON.stringify(jsonResult(task), null, 2));
+        return;
+      }
+      console.log(`${task.id}  [${task.status}]  ${task.title}`);
+      console.log(`  owner: ${task.owner ?? '(unclaimed)'}   progress: ${Math.round(task.progress * 100)}%`);
+      if (task.description) console.log(`  ${task.description}`);
+      if (task.progressNotes) console.log(`  notes: ${task.progressNotes}`);
+      if (task.files?.length) console.log(`  files: ${task.files.join(', ')}`);
+      if (task.result) console.log(`  result: ${task.result}`);
+      console.log(task.history.slice(-5).map((h) => `  ${h.ts}  ${h.event}${h.by ? ` (${h.by})` : ''}`).join('\n'));
+    } catch (err) {
+      fatalLog('task get', err);
+      process.exit(1);
+    }
+  });
+
+task
+  .command('list')
+  .description('List tasks.')
+  .option('--status <status>', 'Filter by status.')
+  .option('--owner <owner>', 'Filter by owner.')
+  .option('-n, --limit <n>', 'Max results.', (v) => parseInt(v, 10))
+  .option('--json', 'Output JSON.')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const tasks = agentmemory.tasks.list({ status: opts.status, owner: opts.owner, limit: opts.limit });
+      if (opts.json) {
+        console.log(JSON.stringify(jsonResult(tasks), null, 2));
+        return;
+      }
+      if (tasks.length === 0) {
+        console.log('No tasks.');
+        return;
+      }
+      for (const t of tasks) console.log(`${t.id}  [${t.status}] ${Math.round(t.progress * 100).toString().padStart(3)}%  ${t.title}${t.owner ? `  (${t.owner})` : ''}`);
+    } catch (err) {
+      fatalLog('task list', err);
+      process.exit(1);
+    }
+  });
+
+task
+  .command('next')
+  .description('Show the oldest actionable task.')
+  .option('-a, --agent <agent>', 'Agent to filter for.')
+  .option('--json', 'Output JSON.')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const t = agentmemory.tasks.next(opts.agent);
+      if (!t) {
+        console.log('No actionable tasks.');
+        return;
+      }
+      if (opts.json) {
+        console.log(JSON.stringify(jsonResult(t), null, 2));
+        return;
+      }
+      console.log(`${t.id}  [${t.status}]  ${t.title}`);
+      console.log(`  owner: ${t.owner ?? '(unclaimed)'}   progress: ${Math.round(t.progress * 100)}%`);
+    } catch (err) {
+      fatalLog('task next', err);
+      process.exit(1);
+    }
+  });
+
+program.addCommand(task);
+
+// --- handoff -----------------------------------------------------------------
+const handoff = new Command('handoff').description('Create/read/update handoff snapshots (agent contracts).');
+
+handoff
+  .command('create')
+  .description('Create a handoff snapshot.')
+  .option('-a, --agent <agent>', 'Agent creating the handoff.', 'codex')
+  .option('--from <agent>', 'Agent being replaced.')
+  .option('--status <status>', 'Status note.', 'in-progress')
+  .option('--tasks <list>', 'Comma-separated related task ids.')
+  .option('--state <text>', 'Current state narrative.')
+  .option('--completed <list>', 'Comma-separated completed items.')
+  .option('--open <list>', 'Comma-separated open items.')
+  .option('--files <list>', 'Comma-separated files touched.')
+  .option('--next <list>', 'Comma-separated next steps.')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const h = agentmemory.handoffs.create({
+        agent: opts.agent,
+        createdFrom: opts.from,
+        status: opts.status,
+        tasks: splitList(opts.tasks),
+        currentState: opts.state,
+        completed: splitList(opts.completed),
+        open: splitList(opts.open),
+        files: splitList(opts.files),
+        next: splitList(opts.next),
+      });
+      console.log(`Created handoff from ${h.agent} (${h.timestamp})`);
+    } catch (err) {
+      fatalLog('handoff create', err);
+      process.exit(1);
+    }
+  });
+
+handoff
+  .command('read')
+  .description('Read the current handoff (or "No handoff recorded yet.").')
+  .option('--json', 'Output JSON.')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const h = agentmemory.handoffs.read();
+      if (!h) {
+        console.log('No handoff recorded yet.');
+        return;
+      }
+      if (opts.json) {
+        console.log(JSON.stringify(jsonResult(h), null, 2));
+        return;
+      }
+      console.log(`agent: ${h.agent}`);
+      if (h.createdFrom) console.log(`createdFrom: ${h.createdFrom}`);
+      console.log(`timestamp: ${h.timestamp}`);
+      console.log(`status: ${h.status}`);
+      if (h.tasks?.length) console.log(`tasks: ${h.tasks.join(', ')}`);
+      console.log('');
+      console.log('## 当前状态');
+      console.log(h.sections.currentState || '(未填写)');
+      console.log('');
+      console.log('## 已完成');
+      console.log(h.sections.completed.length ? h.sections.completed.map((x) => `- ${x}`).join('\n') : '(暂无)');
+      console.log('');
+      console.log('## 未完成');
+      console.log(h.sections.open.length ? h.sections.open.map((x) => `- ${x}`).join('\n') : '(暂无)');
+      console.log('');
+      console.log('## 修改文件');
+      console.log(h.sections.files.length ? h.sections.files.map((x) => `- ${x}`).join('\n') : '(暂无)');
+      console.log('');
+      console.log('## 下一步');
+      console.log(h.sections.next.length ? h.sections.next.map((x) => `- ${x}`).join('\n') : '(暂无)');
+    } catch (err) {
+      fatalLog('handoff read', err);
+      process.exit(1);
+    }
+  });
+
+handoff
+  .command('update')
+  .description('Update the current handoff.')
+  .option('-a, --agent <agent>', 'Agent updating.')
+  .option('--status <status>', 'Status note.')
+  .option('--tasks <list>', 'Comma-separated task ids (replace).')
+  .option('--state <text>', 'Current state (replace).')
+  .option('--completed <list>', 'Comma-separated completed items (replace).')
+  .option('--open <list>', 'Comma-separated open items (replace).')
+  .option('--files <list>', 'Comma-separated files (replace).')
+  .option('--next <list>', 'Comma-separated next steps (replace).')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const h = agentmemory.handoffs.update({
+        agent: opts.agent,
+        status: opts.status,
+        tasks: opts.tasks !== undefined ? splitList(opts.tasks) : undefined,
+        currentState: opts.state,
+        completed: opts.completed !== undefined ? splitList(opts.completed) : undefined,
+        open: opts.open !== undefined ? splitList(opts.open) : undefined,
+        files: opts.files !== undefined ? splitList(opts.files) : undefined,
+        next: opts.next !== undefined ? splitList(opts.next) : undefined,
+      });
+      console.log(`Updated handoff (${h.agent}, ${h.timestamp}).`);
+    } catch (err) {
+      fatalLog('handoff update', err);
+      process.exit(1);
+    }
+  });
+
+handoff
+  .command('history')
+  .description('List handoff snapshot history (newest first).')
+  .option('-n, --limit <n>', 'Max snapshots.', (v) => parseInt(v, 10))
+  .option('--json', 'Output JSON.')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const history = agentmemory.handoffs.history(opts.limit ?? 10);
+      if (opts.json) {
+        console.log(JSON.stringify(jsonResult(history), null, 2));
+        return;
+      }
+      if (history.length === 0) {
+        console.log('No handoff history.');
+        return;
+      }
+      for (const h of history) {
+        console.log(`${h.timestamp}  ${h.agent}${h.createdFrom ? ` (from ${h.createdFrom})` : ''}  [${h.status}]`);
+      }
+    } catch (err) {
+      fatalLog('handoff history', err);
+      process.exit(1);
+    }
+  });
+
+program.addCommand(handoff);
+
+// --- lock --------------------------------------------------------------------
+const lock = new Command('lock').description('Manage file/directory/memory locks between agents.');
+
+lock
+  .command('acquire')
+  .description('Acquire a lock.')
+  .argument('<target>', 'Target (file path, directory path, or memory id).')
+  .option('-s, --scope <scope>', 'file | directory | memory', 'file')
+  .option('-a, --agent <agent>', 'Owner agent.', 'codex')
+  .option('-r, --reason <text>', 'Why this lock is needed.')
+  .option('--ttl <ms>', 'TTL in ms (default 300000).', (v) => parseInt(v, 10))
+  .option('-R, --root <dir>', 'Path to the project or .memory directory.')
+  .action((target: string, opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const rec = agentmemory.locks.acquire({
+        scope: opts.scope,
+        target,
+        owner: opts.agent,
+        reason: opts.reason,
+        ttlMs: opts.ttl,
+      });
+      console.log(`Acquired lock ${rec.id} [${rec.scope}] ${rec.target} — owner ${rec.owner} (ttl ${rec.ttlMs}ms).`);
+    } catch (err) {
+      fatalLog('lock acquire', err);
+      process.exit(1);
+    }
+  });
+
+lock
+  .command('heartbeat')
+  .description('Refresh a lock heartbeat.')
+  .argument('<id>', 'Lock id.')
+  .option('-a, --agent <agent>', 'Owner agent (verified).', 'codex')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((id: string, opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const rec = agentmemory.locks.heartbeat(id, opts.agent);
+      console.log(`Heartbeat refreshed for lock ${rec.id} (${rec.target}).`);
+    } catch (err) {
+      fatalLog('lock heartbeat', err);
+      process.exit(1);
+    }
+  });
+
+lock
+  .command('release')
+  .description('Release a lock.')
+  .argument('<id>', 'Lock id.')
+  .option('-a, --agent <agent>', 'Owner agent (verified).', 'codex')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((id: string, opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      agentmemory.locks.release(id, opts.agent);
+      console.log(`Released lock ${id}.`);
+    } catch (err) {
+      fatalLog('lock release', err);
+      process.exit(1);
+    }
+  });
+
+lock
+  .command('check')
+  .description('Check for conflicts with a target.')
+  .argument('<target>', 'Target (file path, directory path, or memory id).')
+  .option('-s, --scope <scope>', 'file | directory | memory', 'file')
+  .option('--json', 'Output JSON.')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((target: string, opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const conflicts = agentmemory.locks.conflictCheck(opts.scope, target);
+      if (opts.json) {
+        console.log(JSON.stringify(jsonResult(conflicts), null, 2));
+        return;
+      }
+      if (conflicts.length === 0) {
+        console.log('No conflicts — the target is free.');
+        return;
+      }
+      console.log(`${conflicts.length} active lock(s) conflict:`);
+      for (const c of conflicts) console.log(`  ${c.id}  [${c.scope}]  ${c.target}  — owner ${c.owner}`);
+    } catch (err) {
+      fatalLog('lock check', err);
+      process.exit(1);
+    }
+  });
+
+lock
+  .command('sweep')
+  .description('Delete expired locks.')
+  .option('--json', 'Output JSON.')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const deleted = agentmemory.locks.sweep();
+      if (opts.json) {
+        console.log(JSON.stringify(jsonResult(deleted), null, 2));
+        return;
+      }
+      if (deleted.length === 0) return console.log('No stale locks.');
+      console.log(`Swept ${deleted.length} stale lock(s):`);
+      for (const id of deleted) console.log(`  - ${id}`);
+    } catch (err) {
+      fatalLog('lock sweep', err);
+      process.exit(1);
+    }
+  });
+
+lock
+  .command('list')
+  .description('List active locks.')
+  .option('-s, --scope <scope>', 'Filter by scope.')
+  .option('--owner <owner>', 'Filter by owner.')
+  .option('--json', 'Output JSON.')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      const active = agentmemory.locks.list({ scope: opts.scope, owner: opts.owner });
+      if (opts.json) {
+        console.log(JSON.stringify(jsonResult(active), null, 2));
+        return;
+      }
+      if (active.length === 0) {
+        console.log('No active locks.');
+        return;
+      }
+      for (const l of active) console.log(`${l.id}  [${l.scope}]  ${l.target}  — owner ${l.owner} (${l.ttlMs}ms ttl)`);
+    } catch (err) {
+      fatalLog('lock list', err);
+      process.exit(1);
+    }
+  });
+
+program.addCommand(lock);
+
 
 program.parseAsync(process.argv).catch((err) => {
   console.error(err instanceof Error ? err.message : String(err));

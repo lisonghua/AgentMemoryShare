@@ -1,5 +1,8 @@
 import type { MemoryStore } from './store.js';
 import type { IndexEntry, Memory, SearchResult } from './types.js';
+import { AgentmemoryStore } from './agentmemory/index.js';
+import { TASK_STATUSES, type TaskRecord } from './tasks/types.js';
+import { LOCK_SCOPES, type LockRecord } from './locks/types.js';
 import { pkgInfo } from './pkg.js';
 
 /*
@@ -45,6 +48,71 @@ function entryLine(e: IndexEntry): string {
   return `• (${e.id}) ${e.title}${tags}\n  ${e.excerpt}`;
 }
 
+function taskLine(t: TaskRecord): string {
+  const owner = t.owner ? ` by ${t.owner}` : '';
+  const progress = ` [${Math.round(t.progress * 100)}%]`;
+  return `• (${t.id}) [${t.status}]${progress} ${t.title}${owner}`;
+}
+
+function lockLine(l: LockRecord): string {
+  const age = Math.round((Date.now() - Date.parse(l.heartbeatAt)) / 1000);
+  return `• (${l.id}) [${l.scope}] ${l.target} — owner ${l.owner} (${age}s since heartbeat, ${l.ttlMs}ms ttl)`;
+}
+
+function taskHistoryLine(t: TaskRecord): string {
+  if (!t.history.length) return '';
+  const rows = t.history
+    .slice(-5)
+    .map((h) => `  - ${h.ts} ${h.event}${h.by ? ` (by ${h.by})` : ''}${h.note ? ` — ${h.note}` : ''}`);
+  return `
+  history:
+${rows.join('\n')}`;
+}
+
+function fullTask(t: ReturnType<import('./tasks/manager.js').TaskManager['get']>): string {
+  const lines = [
+    `id: ${t.id}`,
+    `title: ${t.title}`,
+    `status: ${t.status}`,
+    `owner: ${t.owner ?? '(unclaimed)'}`,
+    `progress: ${Math.round(t.progress * 100)}%`,
+    t.claimTime ? `claimTime: ${t.claimTime}` : undefined,
+    t.description ? `description: ${t.description}` : undefined,
+    t.progressNotes ? `progressNotes: ${t.progressNotes}` : undefined,
+    t.files?.length ? `files: ${t.files.join(', ')}` : undefined,
+    t.result ? `result: ${t.result}` : undefined,
+    `created: ${t.createdAt}`,
+    `updated: ${t.updatedAt}`,
+  ].filter((l) => l !== undefined);
+  return lines.join('\n') + taskHistoryLine(t);
+}
+
+function handoffLine(h: ReturnType<import('./handoffs/manager.js').HandoffManager['read']> | undefined): string {
+  if (!h) return 'No handoff recorded yet.';
+  return [
+    `agent: ${h.agent}`,
+    h.createdFrom ? `createdFrom: ${h.createdFrom}` : undefined,
+    `timestamp: ${h.timestamp}`,
+    h.tasks?.length ? `tasks: ${h.tasks.join(', ')}` : undefined,
+    `status: ${h.status}`,
+    '',
+    '## 当前状态',
+    h.sections.currentState || '（未填写）',
+    '',
+    '## 已完成',
+    (h.sections.completed ?? []).length ? h.sections.completed.map((x) => `- ${x}`).join('\n') : '（暂无）',
+    '',
+    '## 未完成',
+    (h.sections.open ?? []).length ? h.sections.open.map((x) => `- ${x}`).join('\n') : '（暂无）',
+    '',
+    '## 修改文件',
+    (h.sections.files ?? []).length ? h.sections.files.map((x) => `- ${x}`).join('\n') : '（暂无）',
+    '',
+    '## 下一步',
+    (h.sections.next ?? []).length ? h.sections.next.map((x) => `- ${x}`).join('\n') : '（暂无）',
+  ].filter((l) => l !== undefined).join('\n');
+}
+
 function fullMemory(m: Memory): string {
   const tags = m.tags.length ? m.tags.join(', ') : '(none)';
   const links = m.links?.length ? m.links.join(', ') : '(none)';
@@ -67,8 +135,9 @@ function fullMemory(m: Memory): string {
 // --- input schemas (JSON Schema subset) + validation --------------------------
 
 type Prop =
-  | { type: 'string'; description?: string; minLength?: number; maxLength?: number; default?: string }
-  | { type: 'integer'; description?: string; exclusiveMinimum?: number; maximum?: number }
+  | { type: 'string'; description?: string; minLength?: number; maxLength?: number; default?: string; enum?: string[] }
+  | { type: 'integer'; description?: string; exclusiveMinimum?: number; maximum?: number; default?: number }
+  | { type: 'number'; description?: string; minimum?: number; maximum?: number; default?: number }
   | { type: 'boolean'; description?: string; default?: boolean }
   | { type: 'array'; items: { type: 'string' }; description?: string; maxItems?: number };
 
@@ -79,7 +148,7 @@ export interface InputSchema {
   additionalProperties?: boolean;
 }
 
-const str = (description?: string, extra: { minLength?: number; maxLength?: number; default?: string } = {}): Prop => ({
+const str = (description?: string, extra: { minLength?: number; maxLength?: number; default?: string; enum?: string[] } = {}): Prop => ({
   type: 'string',
   ...(description ? { description } : {}),
   ...extra,
@@ -95,6 +164,13 @@ const posInt = (max: number, description: string): Prop => ({
   exclusiveMinimum: 0,
   maximum: max,
   description,
+});
+const num = (min: number, max: number, description: string, extra: { default?: number } = {}): Prop => ({
+  type: 'number',
+  minimum: min,
+  maximum: max,
+  description,
+  ...extra,
 });
 
 function schema(properties: Record<string, Prop>, required: string[] = []): InputSchema {
@@ -130,10 +206,16 @@ export function validateArgs(s: InputSchema, input: unknown): Record<string, unk
         if (typeof v !== 'string') throw new Error(`"${key}" must be a string`);
         if (prop.minLength && v.length < prop.minLength) throw new Error(`"${key}" must not be empty`);
         if (prop.maxLength && v.length > prop.maxLength) throw new Error(`"${key}" must be at most ${prop.maxLength} characters`);
+        if (prop.enum && !prop.enum.includes(v)) throw new Error(`"${key}" must be one of ${prop.enum.join(', ')}`);
         break;
       case 'integer':
         if (typeof v !== 'number' || !Number.isInteger(v)) throw new Error(`"${key}" must be an integer`);
         if (prop.exclusiveMinimum !== undefined && v <= prop.exclusiveMinimum) throw new Error(`"${key}" must be positive`);
+        if (prop.maximum !== undefined && v > prop.maximum) throw new Error(`"${key}" must be at most ${prop.maximum}`);
+        break;
+      case 'number':
+        if (typeof v !== 'number' || Number.isNaN(v)) throw new Error(`"${key}" must be a number`);
+        if (prop.minimum !== undefined && v < prop.minimum) throw new Error(`"${key}" must be at least ${prop.minimum}`);
         if (prop.maximum !== undefined && v > prop.maximum) throw new Error(`"${key}" must be at most ${prop.maximum}`);
         break;
       case 'boolean':
@@ -160,7 +242,8 @@ export interface ToolDef {
   handler: (args: Record<string, any>) => ToolResult;
 }
 
-function buildTools(store: MemoryStore): ToolDef[] {
+function buildTools(store: MemoryStore, agentmemory: AgentmemoryStore): ToolDef[] {
+  const agent = agentmemory;
   return [
     {
       name: 'memory_create',
@@ -324,6 +407,315 @@ function buildTools(store: MemoryStore): ToolDef[] {
         return text('Reindex is a no-op: memories are read directly from the markdown files (index removed in P1).');
       },
     },
+    {
+      name: 'task_create',
+      title: 'Create task',
+      description: 'Create a new project task (status pending) that either agent can claim.',
+      inputSchema: schema(
+        {
+          title: str('Short, descriptive title of the task (max 200 chars).', { minLength: 1, maxLength: 200 }),
+          description: str('Longer description (max 4000 chars).', { maxLength: 4000 }),
+          files: strList('Files this task touches, e.g. ["src/store.ts"].', { maxItems: 50 }),
+        },
+        ['title'],
+      ),
+      handler: (args) => {
+        const task = agent.tasks.create({
+          title: args.title,
+          description: args.description,
+          files: args.files,
+        });
+        return text(`Created task ${task.id} → "${task.title}" (pending)`);
+      },
+    },
+    {
+      name: 'task_claim',
+      title: 'Claim task',
+      description: 'Claim an actionable task for an agent. A stale claim (>5 min) can be re-claimed.',
+      inputSchema: schema(
+        {
+          id: str('The task id.', { minLength: 1 }),
+          agent: str('Agent claiming the task.', { enum: ['codex', 'claude-code', 'unknown'] }),
+          note: str('Optional note recorded in history.', { maxLength: 500 }),
+        },
+        ['id', 'agent'],
+      ),
+      handler: (args) => {
+        const task = agent.tasks.claim(args.id, args.agent, args.note);
+        return text(`Claimed task ${task.id} → "${task.title}" (status ${task.status}, owner ${task.owner})`);
+      },
+    },
+    {
+      name: 'task_update',
+      title: 'Update task',
+      description:
+        'Update a task: change status (validated against legal transitions), progress (0..1), ' +
+        'progress notes, files, or result.',
+      inputSchema: schema(
+        {
+          id: str('The task id.', { minLength: 1 }),
+          status: str('New status.', { enum: TASK_STATUSES }),
+          progress: num(0, 1, '0.0..1.0'),
+          notes: str('Progress notes (replaces previous).', { maxLength: 4000 }),
+          files: strList('Replace the file list.', { maxItems: 50 }),
+          result: str('Result / note (replaces previous).', { maxLength: 2000 }),
+        },
+        ['id'],
+      ),
+      handler: (args) => {
+        const task = agent.tasks.update(args.id, {
+          status: args.status,
+          progress: args.progress,
+          notes: args.notes,
+          files: args.files,
+          result: args.result,
+        });
+        return text(`Updated task ${task.id} → status ${task.status}, progress ${Math.round(task.progress * 100)}%`);
+      },
+    },
+    {
+      name: 'task_complete',
+      title: 'Complete task',
+      description: 'Mark a task completed (claim it first). Cannot complete pending/failed/completed/cancelled tasks.',
+      inputSchema: schema(
+        {
+          id: str('The task id.', { minLength: 1 }),
+          summary: str('Optional result summary.', { maxLength: 2000 }),
+        },
+        ['id'],
+      ),
+      handler: (args) => {
+        const task = agent.tasks.complete(args.id, args.summary);
+        return text(`Completed task ${task.id} (${task.title}).`);
+      },
+    },
+    {
+      name: 'task_fail',
+      title: 'Fail task',
+      description: 'Mark a task failed (re-claimable by another agent).',
+      inputSchema: schema(
+        {
+          id: str('The task id.', { minLength: 1 }),
+          reason: str('Reason the task was failed.', { maxLength: 2000 }),
+        },
+        ['id'],
+      ),
+      handler: (args) => {
+        const task = agent.tasks.fail(args.id, args.reason);
+        return text(`Failed task ${task.id} (${task.title}).`);
+      },
+    },
+    {
+      name: 'task_cancel',
+      title: 'Cancel task',
+      description: 'Cancel a task (terminal, cannot complete/fail it afterwards).',
+      inputSchema: schema({ id: str('The task id.', { minLength: 1 }) }, ['id']),
+      handler: (args) => {
+        const task = agent.tasks.cancel(args.id);
+        return text(`Cancelled task ${task.id} (${task.title}).`);
+      },
+    },
+    {
+      name: 'task_list',
+      title: 'List tasks',
+      description: 'List tasks (newest first), optionally filtered by status and owner.',
+      inputSchema: schema(
+        {
+          status: str('Only this status.', { enum: TASK_STATUSES }),
+          owner: str('Only tasks owned by this agent.', { enum: ['codex', 'claude-code', 'unknown'] }),
+          limit: posInt(200, 'Max results.'),
+        },
+      ),
+      handler: (args) => {
+        const tasks = agent.tasks.list({ status: args.status, owner: args.owner ?? undefined, limit: args.limit });
+        if (tasks.length === 0) return text('No tasks.');
+        return text(tasks.map(taskLine).join('\n'));
+      },
+    },
+    {
+      name: 'task_next',
+      title: 'Next task',
+      description: 'Return the oldest actionable (pending/assigned) task for an agent.',
+      inputSchema: schema({
+        agent: str('Only tasks this agent can work on.', { enum: ['codex', 'claude-code', 'unknown'] }),
+      }),
+      handler: (args) => {
+        const task = agent.tasks.next(args.agent);
+        if (!task) return text('No actionable tasks.');
+        return text(fullTask(task));
+      },
+    },
+    {
+      name: 'handoff_create',
+      title: 'Create handoff',
+      description: 'Create a handoff snapshot (session state, progress, next steps). Also writes a timestamped history copy.',
+      inputSchema: schema(
+        {
+          agent: str('Agent creating the handoff.', { minLength: 1, maxLength: 100 }),
+          createdFrom: str('Agent this handoff replaces.', { maxLength: 100 }),
+          status: str('Status note.', { default: 'in-progress', maxLength: 100 }),
+          tasks: strList('Related task ids.', { maxItems: 50 }),
+          currentState: str('Current state narrative.', { maxLength: 4000 }),
+          completed: strList('Completed items.', { maxItems: 50 }),
+          open: strList('Open/unfinished items.', { maxItems: 50 }),
+          files: strList('Files touched.', { maxItems: 50 }),
+          next: strList('Next steps (ordered).', { maxItems: 50 }),
+        },
+        ['agent'],
+      ),
+      handler: (args) => {
+        const h = agent.handoffs.create({
+          agent: args.agent,
+          createdFrom: args.createdFrom,
+          status: args.status,
+          tasks: args.tasks,
+          currentState: args.currentState,
+          completed: args.completed,
+          open: args.open,
+          files: args.files,
+          next: args.next,
+        });
+        return text(`Created handoff from ${h.agent} (snapshot ${h.timestamp}).`);
+      },
+    },
+    {
+      name: 'handoff_read',
+      title: 'Read handoff',
+      description: 'Read the current handoff snapshot.',
+      inputSchema: schema({}),
+      handler: () => text(handoffLine(agent.handoffs.read())),
+    },
+    {
+      name: 'handoff_update',
+      title: 'Update handoff',
+      description: 'Update the current handoff (read-modify-write).',
+      inputSchema: schema(
+        {
+          agent: str('Agent updating.', { maxLength: 100 }),
+          status: str('Status note.', { maxLength: 100 }),
+          tasks: strList('Related task ids.', { maxItems: 50 }),
+          currentState: str('Current state narrative.', { maxLength: 4000 }),
+          completed: strList('Completed items (replaces previous).', { maxItems: 50 }),
+          open: strList('Open items (replaces previous).', { maxItems: 50 }),
+          files: strList('Files touched (replaces previous).', { maxItems: 50 }),
+          next: strList('Next steps (replaces previous).', { maxItems: 50 }),
+        },
+      ),
+      handler: (args) => {
+        const h = agent.handoffs.update({
+          agent: args.agent,
+          status: args.status,
+          tasks: args.tasks,
+          currentState: args.currentState,
+          completed: args.completed,
+          open: args.open,
+          files: args.files,
+          next: args.next,
+        });
+        return text(`Updated handoff (${h.agent}, ${h.timestamp}).`);
+      },
+    },
+    {
+      name: 'handoff_history',
+      title: 'Handoff history',
+      description: 'List the most recent handoff snapshots (newest first).',
+      inputSchema: schema({ limit: posInt(50, 'Max snapshots (default 5).') }),
+      handler: (args) => {
+        const history = agent.handoffs.history(args.limit ?? 5);
+        if (history.length === 0) return text('No handoff history.');
+        return text(
+          history
+            .map((h) => `${h.timestamp} — ${h.agent}${h.createdFrom ? ` (from ${h.createdFrom})` : ''} — status ${h.status}`)
+            .join('\n'),
+        );
+      },
+    },
+    {
+      name: 'lock_acquire',
+      title: 'Acquire lock',
+      description:
+        'Acquire a file/directory/memory lock for an agent. The lock expires after its TTL; ' +
+        'heartbeat to extend it. Creation is atomic; ownership is recorded for release verification.',
+      inputSchema: schema(
+        {
+          scope: str('Lock scope.', { enum: LOCK_SCOPES }),
+          target: str('Target (file path, directory path, or memory id).', { minLength: 1, maxLength: 1000 }),
+          owner: str('Agent holding the lock.', { minLength: 1, maxLength: 100 }),
+          reason: str('Why this lock is needed.', { maxLength: 500 }),
+          ttlMs: { type: 'integer', exclusiveMinimum: 0, maximum: 3_600_000, default: 300_000, description: 'TTL in ms (default 300000).' },
+        },
+        ['scope', 'target', 'owner'],
+      ),
+      handler: (args) => {
+        const lock = agent.locks.acquire({
+          scope: args.scope,
+          target: args.target,
+          owner: args.owner,
+          reason: args.reason,
+          ttlMs: args.ttlMs,
+        });
+        return text(`Acquired lock ${lock.id} [${lock.scope}] ${lock.target} — owner ${lock.owner} (ttl ${lock.ttlMs}ms).`);
+      },
+    },
+    {
+      name: 'lock_heartbeat',
+      title: 'Lock heartbeat',
+      description: 'Refresh the heartbeat of a lock you own (extends its TTL window).',
+      inputSchema: schema(
+        {
+          id: str('The lock id.', { minLength: 1 }),
+          owner: str('The agent owning the lock (verified).', { minLength: 1 }),
+        },
+        ['id', 'owner'],
+      ),
+      handler: (args) => {
+        const lock = agent.locks.heartbeat(args.id, args.owner);
+        return text(`Heartbeat refreshed for lock ${lock.id} (${lock.target}).`);
+      },
+    },
+    {
+      name: 'lock_release',
+      title: 'Release lock',
+      description: 'Release a lock you own (verified).',
+      inputSchema: schema(
+        {
+          id: str('The lock id.', { minLength: 1 }),
+          owner: str('The agent owning the lock (verified).', { minLength: 1 }),
+        },
+        ['id', 'owner'],
+      ),
+      handler: (args) => {
+        agent.locks.release(args.id, args.owner);
+        return text(`Released lock ${args.id}.`);
+      },
+    },
+    {
+      name: 'lock_conflict_check',
+      title: 'Lock conflict check',
+      description: 'List active locks conflicting with (scope, target). Empty = free.',
+      inputSchema: schema(
+        {
+          scope: str('Lock scope.', { enum: LOCK_SCOPES }),
+          target: str('Target (file path, directory path, or memory id).', { minLength: 1, maxLength: 1000 }),
+        },
+        ['scope', 'target'],
+      ),
+      handler: (args) => {
+        const conflicts = agent.locks.conflictCheck(args.scope, args.target);
+        if (conflicts.length === 0) return text('No conflicts — the target is free.');
+        return text(`${conflicts.length} active lock(s) conflict:\n${conflicts.map(lockLine).join('\n')}`);
+      },
+    },
+    {
+      name: 'lock_sweep',
+      title: 'Lock sweep',
+      description: 'Delete expired locks (heartbeatAt + ttlMs < now). Returns the deleted ids.',
+      inputSchema: schema({}),
+      handler: () => {
+        const deleted = agent.locks.sweep();
+        return deleted.length ? text(`Swept ${deleted.length} stale lock(s):\n${deleted.map((id) => `- ${id}`).join('\n')}`) : text('No stale locks.');
+      },
+    },
   ];
 }
 
@@ -362,9 +754,10 @@ function stderrLog(message: string): void {
  * Build an MCP server exposing the memory store as tools. Transport-agnostic:
  * feed it messages with `handle`/`handleLine`, or use `serveStdio`.
  */
-export function createServer(store: MemoryStore): MemoryServer {
+export function createServer(store: MemoryStore, agentmemory?: AgentmemoryStore): MemoryServer {
   const { name, version } = pkgInfo();
-  const tools = buildTools(store);
+  const resolved = agentmemory ?? new AgentmemoryStore(store.root);
+  const tools = buildTools(store, resolved);
   const byName = new Map(tools.map((t) => [t.name, t]));
 
   const ok = (id: JsonRpcId | null, result: unknown): JsonRpcResponse => ({ jsonrpc: '2.0', id, result });
