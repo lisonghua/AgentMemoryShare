@@ -4,7 +4,18 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { MemoryStore } from './store.js';
 import { AgentmemoryStore } from './agentmemory/index.js';
+import { resolveAgentmemoryPaths } from './agentmemory/paths.js';
 import { serveStdio } from './server.js';
+import { HookManager } from './hooks/manager.js';
+import { renderSkillSpec } from './skills/spec.js';
+import { ensureSkillSpec, loadSkillSpec } from './skills/paths.js';
+import { skillQualityChecker } from './skills/checker.js';
+import {
+  installHooks as installHooksCore,
+  hookPlatform as hookPlatformCore,
+  HOOK_EVENTS as HOOK_EVENT_LIST,
+  type HookInstallOptions,
+} from './config.js';
 import { resolveStoreDir } from './util.js';
 import { pkgInfo } from './pkg.js';
 import {
@@ -909,6 +920,171 @@ lock
   });
 
 program.addCommand(lock);
+
+
+
+// --- hooks -------------------------------------------------------------------
+program
+  .command('hook')
+  .description('Run a lifecycle hook event (used by lifecycle hook scripts).')
+  .argument('<event>', `One of: ${HOOK_EVENT_LIST.join(', ')}`)
+  .option('-a, --agent <agent>', 'Agent running the hook (codex | claude-code | unknown).')
+  .option('-s, --summary <text>', 'Optional summary / current-state note.')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((event: string, opts) => {
+    const normalized = event.trim();
+    const allowed = HOOK_EVENT_LIST as readonly string[];
+    if (!allowed.includes(normalized)) {
+      console.error(`[ams] Unknown hook event "${normalized}" — valid: ${allowed.join(', ')}`);
+      process.exit(1);
+    }
+    try {
+      const store = storeFor(opts);
+      const agentmemory = new AgentmemoryStore(store.root);
+      agentmemory.init();
+      const hooks = new HookManager(agentmemory.paths, agentmemory, store);
+      const out = hooks.run(normalized as any, opts.agent, opts.summary);
+      process.stdout.write(out.endsWith('\n') ? out : out + '\n');
+    } catch (err) {
+      fatalLog('hook', err);
+      process.exit(1);
+    }
+  });
+
+// --- install-hooks -----------------------------------------------------------
+program
+  .command('install-hooks')
+  .description('Install lifecycle hook scripts and wire Codex/Claude Code configs.')
+  .argument('[clients...]', 'Clients to wire (claude, codex; default: both).')
+  .option('--all', 'Wire every supported client (claude, codex).')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .option('--project <dir>', 'Project directory to write client configs into.', process.cwd())
+  .option('--local', 'Use this installed binary directly instead of "npx -y <package>".')
+  .option('--print', 'Show what would be written without modifying files.')
+  .action((clientsArg: string[], opts) => {
+    const requested = opts.all || clientsArg.length === 0 ? ['claude', 'codex'] : clientsArg;
+    const valid = ['claude', 'codex'];
+    const invalid = requested.filter((c) => !valid.includes(c));
+    if (invalid.length) {
+      console.error(`[ams] Unknown hook client(s): ${invalid.join(', ')}. Valid: ${valid.join(', ')}`);
+      process.exit(1);
+    }
+
+    const storeRoot = resolveStoreDir(opts.root);
+    const command = opts.local
+      ? [process.execPath, resolve(process.argv[1])]
+      : ['npx', '-y', pkgInfo().name];
+    const installOpts: HookInstallOptions = {
+      projectDir: resolve(opts.project),
+      storeRoot,
+      command,
+      clients: requested as HookInstallOptions['clients'],
+    };
+
+    if (opts.print) {
+      const plat = hookPlatformCore();
+      console.log(`Would install ${requested.length} hook config(s):`);
+      for (const client of requested) {
+        console.log(`  ${client} → ${client === 'claude' ? '.claude/settings.json' : '~/.codex/config.toml'} (${plat})`);
+      }
+      console.log(`Scripts → ${resolveAgentmemoryPaths(storeRoot).hooksDir}`);
+      console.log(`Skill spec → ${resolveAgentmemoryPaths(storeRoot).skillSpecFile}`);
+      return;
+    }
+
+    try {
+      const results = installHooksCore({ ...installOpts, command: installOpts.command });
+      for (const r of results) {
+        console.log(`${r.action.padEnd(9)} ${r.client.padEnd(8)} ${r.file}`);
+        if (r.backupFile) console.log(`           backed up → ${r.backupFile}`);
+      }
+      const agentmemory = new AgentmemoryStore(storeRoot);
+      agentmemory.init();
+      const skillFile = ensureSkillSpec(agentmemory.paths, renderSkillSpec(agentmemory.paths), false);
+      console.log(`\nSkill spec: ${skillFile}`);
+      console.log('Done. Restart your AI tools to pick up the new lifecycle hooks.');
+    } catch (err) {
+      fatalLog('install-hooks', err);
+      process.exit(1);
+    }
+  });
+
+// --- skills -------------------------------------------------------------------
+const skills = new Command('skills').description('Shared memory skill spec (quality gate + spec file).');
+
+skills
+  .command('show')
+  .description('Print the shared memory skill spec (defaults to .agentmemory/skills/memory-skill.md).')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      agentmemory.init();
+      const content = loadSkillSpec(agentmemory.paths);
+      if (!content) {
+        console.log('Skill spec not present. Use: agentmemory install-hooks (or skills check --init) to create it.');
+        process.exit(1);
+      }
+      console.log(content);
+    } catch (err) {
+      fatalLog('skills show', err);
+      process.exit(1);
+    }
+  });
+
+skills
+  .command('check')
+  .description('Quality-check a draft (title / content / tags).')
+  .option('--title <text>', 'Draft title.')
+  .option('--content <text>', 'Draft content (or pipe via stdin).')
+  .option('--tags <list>', 'Comma-separated draft tags.')
+  .option('--json', 'Output JSON.')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((opts) => {
+    try {
+      const title = opts.title ?? '';
+      const content = opts.content ?? readStdin();
+      const tags = splitList(opts.tags);
+      const check = skillQualityChecker.check({ title, content, tags });
+      if (opts.json) {
+        console.log(JSON.stringify({ ok: true, data: check }, null, 2));
+        return;
+      }
+      if (check.ok) {
+        console.log('✓ Quality check passed');
+        if (check.warnings.length) for (const w of check.warnings) console.log(`  ⚠ ${w}`);
+        return;
+      }
+      console.log('✗ Quality check failed:');
+      for (const e of check.errors) console.log(`  ✗ ${e}`);
+      if (check.warnings.length) for (const w of check.warnings) console.log(`  ⚠ ${w}`);
+      process.exit(1);
+    } catch (err) {
+      fatalLog('skills check', err);
+      process.exit(1);
+    }
+  });
+
+skills
+  .command('spec')
+  .description('Write or overwrite the shared skill spec file.')
+  .option('--force', 'Overwrite an existing spec.')
+  .option('-r, --root <dir>', 'Path to the project or .memory directory.')
+  .action((opts) => {
+    try {
+      const agentmemory = agentmemoryFor(opts);
+      agentmemory.init();
+      const file = ensureSkillSpec(agentmemory.paths, renderSkillSpec(agentmemory.paths), !!opts.force);
+      console.log(`Skill spec: ${file}`);
+    } catch (err) {
+      fatalLog('skills spec', err);
+      process.exit(1);
+    }
+  });
+
+program.addCommand(skills);
+
+
 
 
 program.parseAsync(process.argv).catch((err) => {

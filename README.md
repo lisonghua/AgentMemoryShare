@@ -5,6 +5,12 @@ CLI for Codex, Claude Code, Cursor and GitHub Copilot (VS Code). Memories are pl
 committed in your repo under `.memory/`; the agents share one readable, diffable knowledge base —
 no cloud services, no external database, no web backend.
 
+Beyond memories, the same store carries a **task** layer (`.agentmemory/tasks/`), a **handoff**
+layer (`.agentmemory/handoffs/` — human-readable Markdown contract), a **lock** layer
+(`.agentmemory/locks/` — file/directory/memory exclusive scopes) and a **hook** layer
+(`.agentmemory/hooks/` — lifecycle scripts) plus the **shared skill spec**
+(`.agentmemory/skills/memory-skill.md`).
+
 - **Windows-first**, local-only. Point it at any project.
 - **Markdown as the source of truth** — every memory is a `.md` file with YAML frontmatter.
 - **Concurrent-safe** — same-title writes get distinct IDs; writes are atomic (temp + fsync + rename);
@@ -41,6 +47,57 @@ changes without writing anything. See `agentmemory install --help`.
 
 A memory lives at `<project>/.memory/` (override with `--root <dir>` or `MEMORY_MCP_ROOT`).
 
+### Lifecycle hooks (optional)
+
+```bash
+agentmemory install-hooks        # writes .agentmemory/hooks/* + wires Codex/Claude Code
+```
+
+This creates sh/ps1 scripts for `session-start` / `pre-compact` / `session-end` and wires them into
+`.claude/settings.json` (Claude Code) and `~/.codex/config.toml` (Codex). The scripts are
+best-effort: they log to `.agentmemory/hooks/state-log.jsonl` and save a handoff snapshot before
+the session ends or the context compacts. Existing client hooks and config are preserved; only the
+hooks we install are replaced. Idempotent re-runs leave files untouched.
+
+## Task / Handoff / Lock
+
+```bash
+agentmemory task create "Title" [-d desc] [-f a.ts,b.py]   # -f is a comma-separated file list
+agentmemory task claim <id> -a codex        # claim (stale >5min reclaimed)
+agentmemory task update <id> --status in-progress --progress 0.5
+agentmemory task complete <id> --summary "done"
+agentmemory task list [--status in-progress] [--owner codex] [--json]
+agentmemory task next                      # oldest actionable task
+
+agentmemory handoff create --agent codex --state "working on X"
+agentmemory handoff read                   # human-readable markdown contract
+agentmemory handoff update --status paused
+agentmemory handoff history -n 10
+
+agentmemory lock acquire <target> -s file -a codex --reason "editing"
+agentmemory lock heartbeat <id> -a codex
+agentmemory lock check <target> -s file
+agentmemory lock release <id> -a codex
+agentmemory lock sweep                     # delete stale locks (ttl-expired)
+```
+
+Locks expire after their TTL (default 300000ms); `lock release` and `lock heartbeat` verify the
+owner, so one agent can never delete another agent's lock.
+
+## Skills
+
+The shared skill spec (`.agentmemory/skills/memory-skill.md`) documents how the system works for any
+agent reading the file cold. Use it to onboard an agent cold or review system behavior.
+
+```bash
+agentmemory skills show                          # print the spec
+agentmemory skills spec [--force]                # write/overwrite it
+agentmemory skills check --title "T" --content "..." --tags a,b   # quality gate
+```
+
+The quality gate is also available as the `skill_check` MCP tool (empty title/content rejected;
+thin content and missing tags are warnings only).
+
 ## CLI
 
 ```bash
@@ -57,6 +114,9 @@ agentmemory tags [--json]
 agentmemory normalize [--write]      # backfill frontmatter (dry-run by default)
 agentmemory path                     # print the resolved store directory
 agentmemory reindex                  # deprecated no-op (index removed in P1)
+agentmemory hook <event>             # run a lifecycle hook (used by hook scripts)
+agentmemory install-hooks            # install lifecycle hook scripts + wire client configs
+agentmemory skills <show|check|spec> # Shared Memory Skill spec + quality gate
 ```
 
 Global flag: `--root <dir>` points the store at a specific project or `.memory` directory.
@@ -74,6 +134,11 @@ Global flag: `--root <dir>` points the store at a specific project or `.memory` 
 | `memory_tags` | Tag usage counts. |
 | `memory_normalize` | Backfills canonical frontmatter; **dry-run by default**. |
 | `memory_reindex` | Deprecated no-op, kept for compatibility. |
+| `task_create` / `task_claim` / `task_update` / `task_complete` / `task_fail` / `task_cancel` / `task_list` / `task_next` | Task lifecycle (status machine, claim ownership, progress, history). |
+| `handoff_create` / `handoff_read` / `handoff_update` / `handoff_history` | Human-readable Markdown handoff contract. |
+| `lock_acquire` / `lock_heartbeat` / `lock_release` / `lock_conflict_check` / `lock_sweep` | file/directory/memory exclusive locks (owner-verified, TTL-based). |
+| `skill_check` | Quality gate for drafts (title/content/tags). |
+| `skill_spec` | Returns the shared skill spec (idempotent create via `init: true`). |
 
 Standard JSON-RPC 2.0 over stdio. Args not present in the schema are rejected (`additionalProperties: false`),
 and unknown IDs return `isError` results instead of crashing.

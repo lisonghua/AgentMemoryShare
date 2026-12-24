@@ -18,6 +18,10 @@ export const TASKS_SUBDIR = 'tasks';
 export const HANDLERS_SUBDIR = 'handoffs';
 export const HANDLERS_HISTORY_SUBDIR = 'history';
 export const LOCKS_SUBDIR = 'locks';
+export const HOOKS_SUBDIR = 'hooks';
+export const SKILLS_SUBDIR = 'skills';
+export const STATE_LOG_FILE = 'state-log.jsonl';
+export const SKILL_SPEC_FILE = 'memory-skill.md';
 
 export interface AgentmemoryPaths {
   /** Root dir: `<project>/.agentmemory/` */
@@ -34,6 +38,14 @@ export interface AgentmemoryPaths {
   locksDir: string;
   /** Cross-process lock for all agentmemory mutations: `<root>/.store.lock` */
   lockPath: string;
+  /** `<root>/hooks/` */
+  hooksDir: string;
+  /** `<root>/skills/` */
+  skillsDir: string;
+  /** `<root>/hooks/state-log.jsonl` — append-only lifecycle event log */
+  stateLogPath: string;
+  /** `<root>/skills/memory-skill.md` — shared skill spec */
+  skillSpecFile: string;
 }
 
 export function resolveAgentmemoryPaths(storeRoot: string): AgentmemoryPaths {
@@ -50,12 +62,16 @@ export function resolveAgentmemoryPaths(storeRoot: string): AgentmemoryPaths {
     historyDir: join(stateRoot, HANDLERS_SUBDIR, HANDLERS_HISTORY_SUBDIR),
     locksDir: join(stateRoot, LOCKS_SUBDIR),
     lockPath: join(stateRoot, '.store.lock'),
+    hooksDir: join(stateRoot, HOOKS_SUBDIR),
+    skillsDir: join(stateRoot, SKILLS_SUBDIR),
+    stateLogPath: join(stateRoot, HOOKS_SUBDIR, STATE_LOG_FILE),
+    skillSpecFile: join(stateRoot, SKILLS_SUBDIR, SKILL_SPEC_FILE),
   };
 }
 
 /** Create every agentmemory directory. Idempotent. */
 export function ensureAgentmemoryPaths(paths: AgentmemoryPaths): void {
-  for (const d of [paths.tasksDir, paths.handoffsDir, paths.historyDir, paths.locksDir]) {
+  for (const d of [paths.tasksDir, paths.handoffsDir, paths.historyDir, paths.locksDir, paths.hooksDir, paths.skillsDir]) {
     mkdirSync(d, { recursive: true });
   }
 }

@@ -4,6 +4,9 @@ import { AgentmemoryStore } from './agentmemory/index.js';
 import { TASK_STATUSES, type TaskRecord } from './tasks/types.js';
 import { LOCK_SCOPES, type LockRecord } from './locks/types.js';
 import { pkgInfo } from './pkg.js';
+import { skillQualityChecker } from './skills/checker.js';
+import { loadSkillSpec, ensureSkillSpec } from './skills/paths.js';
+import { renderSkillSpec } from './skills/spec.js';
 
 /*
  * A minimal MCP server over stdio. MCP's stdio transport is newline-delimited
@@ -264,6 +267,8 @@ function buildTools(store: MemoryStore, agentmemory: AgentmemoryStore): ToolDef[
         ['title', 'content'],
       ),
       handler: (args) => {
+        const check = skillQualityChecker.check({ title: args.title, content: args.content, tags: args.tags });
+        if (!check.ok) return { content: [{ type: 'text', text: `Quality check failed: ${check.errors.join('; ')}` }], isError: true };
         const mem = store.create({
           title: args.title,
           content: args.content,
@@ -272,7 +277,8 @@ function buildTools(store: MemoryStore, agentmemory: AgentmemoryStore): ToolDef[
           folder: args.folder,
           source: args.source ?? 'mcp',
         });
-        return text(`Created memory ${mem.id} → ${mem.file}`);
+        const warnings = check.warnings.length ? `\n⚠ ${check.warnings.join('; ')}` : '';
+        return text(`Created memory ${mem.id} → ${mem.file}${warnings}`);
       },
     },
     {
@@ -714,6 +720,51 @@ function buildTools(store: MemoryStore, agentmemory: AgentmemoryStore): ToolDef[
       handler: () => {
         const deleted = agent.locks.sweep();
         return deleted.length ? text(`Swept ${deleted.length} stale lock(s):\n${deleted.map((id) => `- ${id}`).join('\n')}`) : text('No stale locks.');
+      },
+    },
+    {
+      name: 'skill_check',
+      title: 'Skill quality check',
+      description:
+        'Check a draft skill/memory draft (title, content, tags) for quality. ' +
+        'Errors (empty title, empty/too-long content, invalid tags) are rejected; ' +
+        'thin content and missing tags are warnings.',
+      inputSchema: schema(
+        {
+          title: str('Draft title.', { maxLength: 200 }),
+          content: str('Draft content.', { maxLength: 10000 }),
+          tags: strList('Draft tags.', { maxItems: 20 }),
+        },
+        ['content'],
+      ),
+      handler: (args) => {
+        const check = skillQualityChecker.check({ title: args.title, content: args.content, tags: args.tags });
+        let body = `ok: ${check.ok}\n`;
+        if (check.errors.length) body += `Errors:\n${check.errors.map((e) => `  ✗ ${e}`).join('\n')}\n`;
+        if (check.warnings.length) body += `Warnings:\n${check.warnings.map((w) => `  ⚠ ${w}`).join('\n')}\n`;
+        if (check.ok && !check.warnings.length) body += 'No issues found.';
+        if (!check.ok) return { content: [{ type: 'text', text: body }], isError: true };
+        return text(body);
+      },
+    },
+    {
+      name: 'skill_spec',
+      title: 'Shared skill spec',
+      description:
+        'Return the shared memory skill spec (.agentmemory/skills/memory-skill.md). ' +
+        'Pass "init": true to create a missing spec file (idempotent).',
+      inputSchema: schema(
+        {
+          init: { type: 'boolean', default: false, description: 'Write the default spec if missing.' },
+        },
+      ),
+      handler: (args) => {
+        if (args.init) ensureSkillSpec(agent.paths, renderSkillSpec(agent.paths), false);
+        const content = loadSkillSpec(agent.paths);
+        if (!content) {
+          return { content: [{ type: 'text', text: `Skill spec missing (${agent.paths.skillSpecFile}) — pass init: true to create it` }], isError: true };
+        }
+        return text(content);
       },
     },
   ];

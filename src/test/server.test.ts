@@ -53,6 +53,7 @@ test('tools/list exposes the memory tool set', () => {
         'task_cancel', 'task_list', 'task_next',
         'handoff_create', 'handoff_read', 'handoff_update', 'handoff_history',
         'lock_acquire', 'lock_heartbeat', 'lock_release', 'lock_conflict_check', 'lock_sweep',
+        'skill_check', 'skill_spec',
       ],
     );
     for (const t of tools) {
@@ -269,5 +270,43 @@ test('handoff_read on empty store returns a friendly message', () => {
   try {
     const r = call(server, 'handoff_read', {});
     assert.match(r.content[0].text, /No handoff/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('skill_check tool reports errors and accepts valid drafts', () => {
+  const { dir, server } = fresh();
+  try {
+    const bad = call(server, 'skill_check', { title: '', content: '', tags: [] });
+    assert.equal(bad.isError, true);
+    assert.match(bad.content[0].text, /title is required/);
+
+    const ok = call(server, 'skill_check', { title: 'Valid draft', content: 'c'.repeat(220), tags: ['a', 'b'] });
+    assert.match(ok.content[0].text, /ok: true/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('skill_spec tool returns the spec', () => {
+  const { dir, server } = fresh();
+  try {
+    const r = call(server, 'skill_spec', { init: true });
+    assert.match(r.content[0].text, /memory-shared-skill/);
+    assert.match(r.content[0].text, /Skill Spec/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('memory_create rejects empty title via quality gate', () => {
+  const { dir, server } = fresh();
+  try {
+    const r = call(server, 'memory_create', { title: '   ', content: 'content' });
+    assert.equal(r.isError, true);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('memory_create warns on thin content but succeeds', () => {
+  const { dir, server } = fresh();
+  try {
+    const r = call(server, 'memory_create', { title: 'Thin memory', content: 'short body' });
+    assert.match(r.content[0].text, /Created memory/);
+    assert.match(r.content[0].text, /thin/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
