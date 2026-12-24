@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我能帮你做什么 · Arena 智能助手（互动版）</title>
+<style>
+  :root{
+    --navy:#0f2a43; --slate:#475569; --coral:#ff6f57; --teal:#0db5a4;
+    --card:#ffffff; --bg:#eef6f8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    background:linear-gradient(160deg,#eaf4f7 0%,#f7fbfc 55%,#fff1ec 100%);
+    color:var(--navy); min-height:100dvh;
+  }
+  .app{
+    max-width:1120px; margin:0 auto; padding:20px 18px 36px;
+    display:grid; gap:22px;
+  }
+  @media (min-width:920px){
+    .app{grid-template-columns:minmax(330px,510px) 1fr; align-items:start; padding-top:28px}
+    .poster-col{position:sticky; top:20px}
+  }
+  h1{font-size:26px; line-height:1.25; margin:2px 0 6px}
+  h1 .hl{color:var(--coral)}
+  .lead{color:var(--slate); font-size:15px; line-height:1.65; margin:0 0 16px}
+  .lead b{color:var(--navy)}
+
+  /* ---------- poster + hotspots ---------- */
+  .poster{
+    position:relative; aspect-ratio:2/3; width:100%;
+    border-radius:18px; overflow:hidden;
+    box-shadow:0 18px 45px rgba(15,42,67,.18);
+    background:#fff;
+  }
+  .poster img{width:100%; height:100%; display:block; object-fit:cover}
+  .hotspot{
+    position:absolute; border:3px solid transparent; border-radius:16px;
+    background:rgba(255,255,255,0); cursor:pointer; padding:0;
+    transition:transform .25s ease, border-color .25s ease, background .25s ease, box-shadow .25s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .hotspot .badge{
+    position:absolute; top:-14px; left:-14px; width:34px; height:34px; border-radius:50%;
+    background:rgb(var(--rgb)); color:#fff; font-weight:700; font-size:17px;
+    display:flex; align-items:center; justify-content:center;
+    border:3px solid #fff; box-shadow:0 4px 10px rgba(15,42,67,.25);
+    opacity:0; transform:scale(.5); transition:all .25s cubic-bezier(.2,1.6,.4,1);
+  }
+  .hotspot:hover,.hotspot:focus-visible{
+    border-color:rgb(var(--rgb)); background:rgba(255,255,255,.10);
+    transform:scale(1.015); outline:none;
+    box-shadow:0 0 0 6px rgba(var(--rgb),.22), inset 0 0 0 2px rgba(255,255,255,.35);
+  }
+  .hotspot:hover .badge,.hotspot.active .badge{opacity:1; transform:scale(1)}
+  .hotspot.active{
+    border-color:rgb(var(--rgb)); background:rgba(255,255,255,.06);
+    animation:pulse 1.15s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{box-shadow:0 0 0 4px rgba(var(--rgb),.30)}
+    50%{box-shadow:0 0 0 11px rgba(var(--rgb),.12)}
+  }
+  .hint{font-size:13px; color:var(--slate); margin-top:10px; text-align:center}
+  .hint b{color:var(--navy)}
+
+  /* ---------- control panel ---------- */
+  .panel{display:flex; flex-direction:column; gap:14px; min-width:0}
+  .caption{
+    background:var(--card); border-radius:18px; padding:20px 22px;
+    border:2px solid #d7e6ea; box-shadow:0 10px 28px rgba(15,42,67,.08);
+    min-height:118px;
+  }
+  .caption.pop{animation:pop .45s cubic-bezier(.2,1.45,.4,1)}
+  @keyframes pop{0%{transform:scale(.94); opacity:.4}100%{transform:scale(1); opacity:1}}
+  .caption .kicker{font-size:12px; letter-spacing:.14em; font-weight:700; color:var(--coral); text-transform:uppercase}
+  .caption h2{margin:4px 0 4px; font-size:27px; line-height:1.3}
+  .caption p{margin:0; color:var(--slate); font-size:16px}
+
+  .controls{
+    background:var(--card); border-radius:18px; padding:16px 18px 18px;
+    border:2px solid #d7e6ea; box-shadow:0 10px 28px rgba(15,42,67,.08);
+  }
+  .row{display:flex; align-items:center; gap:14px}
+  .playbtn{
+    flex:0 0 auto; width:58px; height:58px; border-radius:50%; border:none; cursor:pointer;
+    background:var(--coral); color:#fff; font-size:15px; font-weight:700;
+    box-shadow:0 8px 18px rgba(255,111,87,.4); transition:transform .15s ease, background .2s;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .playbtn:hover{transform:scale(1.07); background:#ff5d44}
+  .playbtn:active{transform:scale(.96)}
+  .time{font-variant-numeric:tabular-nums; color:var(--slate); font-size:14px; white-space:nowrap}
+  .barwrap{flex:1; height:14px; display:flex; align-items:center; cursor:pointer}
+  .bar{position:relative; height:8px; width:100%; border-radius:99px; background:#dce8ec; overflow:hidden}
+  .bar .fill{position:absolute; inset:0 auto 0 0; width:0%; border-radius:99px;
+    background:linear-gradient(90deg,var(--teal),var(--coral))}
+  .bar .knob{position:absolute; top:50%; left:0%; width:16px; height:16px; border-radius:50%;
+    background:#fff; border:3px solid var(--coral); transform:translate(-50%,-50%)}
+
+  .seglist{display:flex; flex-direction:column; gap:9px}
+  .segbtn{
+    display:flex; align-items:center; gap:13px; text-align:left; cursor:pointer;
+    background:var(--card); border:2px solid #d7e6ea; border-radius:14px;
+    padding:11px 14px; transition:all .2s ease; color:var(--navy); font-family:inherit;
+  }
+  .segbtn:hover{transform:translateX(4px); border-color:rgb(var(--rgb))}
+  .segbtn .num{
+    flex:0 0 auto; width:36px; height:36px; border-radius:50%; color:#fff; font-weight:700;
+    background:rgb(var(--rgb)); display:flex; align-items:center; justify-content:center; font-size:16px;
+  }
+  .segbtn .t{font-size:17px; font-weight:700; line-height:1.3}
+  .segbtn .d{font-size:13px; color:var(--slate)}
+  .segbtn .go{margin-left:auto; color:var(--slate); font-size:13px; white-space:nowrap}
+  .segbtn.active{border-color:rgb(var(--rgb)); background:rgba(var(--rgb),.07); transform:translateX(4px);
+    box-shadow:0 6px 16px rgba(var(--rgb),.22)}
+
+  .download{
+    display:inline-flex; align-items:center; gap:8px; text-decoration:none;
+    background:var(--navy); color:#fff; font-weight:700; font-size:15px;
+    padding:13px 20px; border-radius:99px; align-self:flex-start;
+    transition:transform .15s ease, background .2s;
+  }
+  .download:hover{transform:translateY(-2px); background:#173c5c}
+  .note{font-size:13px; color:var(--slate); line-height:1.6; margin:0}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="poster-col">
+    <div class="poster" id="poster">
+      <img src="images/arena-capabilities.png" alt="我能帮你做什么 —— Arena 智能助手能力海报">
+      <button class="hotspot" data-box="0" style="--rgb:13,181,164;left:5.5%;top:26.2%;width:43%;height:27.6%" aria-label="编程开发：写代码、修复问题、建网站"><span class="badge">1</span></button>
+      <button class="hotspot" data-box="1" style="--rgb:255,111,87;left:51.5%;top:26.2%;width:43%;height:27.6%" aria-label="图片与语音：生成图片、生成旁白"><span class="badge">2</span></button>
+      <button class="hotspot" data-box="2" style="--rgb:59,130,246;left:5.5%;top:55.2%;width:43%;height:26.3%" aria-label="查资料：搜索、总结、翻译"><span class="badge">3</span></button>
+      <button class="hotspot" data-box="3" style="--rgb:139,92,246;left:51.5%;top:55.2%;width:43%;height:26.3%" aria-label="视频与文档：图文视频、报告、网页"><span class="badge">4</span></button>
+    </div>
+    <p class="hint">👆 点海报上的任意一张能力卡片，就能跳到对应的介绍旁白</p>
+  </div>
+
+  <div class="panel">
+    <div>
+      <h1>我能<span class="hl">帮你</span>做什么</h1>
+      <p class="lead">这是刚才那张能力介绍图的<b>互动版视频</b>：播放旁白时，四张能力卡片会像视频里一样逐项高亮；你也可以随时点击卡片或下面的列表，跳到任意一段。</p>
+    </div>
+
+    <div class="caption" id="caption">
+      <div class="kicker" id="capKicker">Arena 智能助手</div>
+      <h2 id="capTitle">准备好了吗？</h2>
+      <p id="capDesc">点下面的播放按钮，或点海报上的一张能力卡片开始。</p>
+    </div>
+
+    <div class="controls">
+      <div class="row">
+        <button class="playbtn" id="playBtn" aria-label="播放或暂停">▶</button>
+        <span class="time" id="timeNow">0:00</span>
+        <div class="barwrap" id="barWrap" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100">
+          <div class="bar"><div class="fill" id="barFill"></div><div class="knob" id="barKnob"></div></div>
+        </div>
+        <span class="time" id="timeDur">0:32</span>
+      </div>
+    </div>
+
+    <div class="seglist" id="segList"></div>
+
+    <a class="download" href="video/arena-capabilities.mp4" download>⬇ 下载合成好的 MP4 视频（32 秒）</a>
+    <p class="note">普通视频版：<a href="video/arena-capabilities.mp4">video/arena-capabilities.mp4</a>，旁白音频是 <a href="audio/arena-self-introduction.mp3">audio/arena-self-introduction.mp3</a>，高亮时间点按旁白句子的停顿对齐。</p>
+  </div>
+</div>
+
+<audio id="player" src="audio/arena-self-introduction.mp3" preload="metadata"></audio>
+
+<script>
+  const SEGMENTS = [
+    {start:0,     end:3.06,  box:-1, badge:'开', title:'你好，我是 Arena 智能助手', desc:'一句话介绍我自己',               rgb:'13,181,164'},
+    {start:3.06,  end:7.47,  box:-1, badge:'开', title:'我能帮你做什么',           desc:'主要分四类能力',                 rgb:'255,111,87'},
+    {start:7.47,  end:11.88, box:0,  badge:'1',  title:'编程开发',             desc:'写代码 · 修复问题 · 建网站',     rgb:'13,181,164'},
+    {start:11.88, end:17.14, box:1,  badge:'2',  title:'图片与语音',           desc:'生成图片 · 生成专业旁白',         rgb:'255,111,87'},
+    {start:17.14, end:22.32, box:2,  badge:'3',  title:'查资料',               desc:'搜索 · 总结 · 翻译',             rgb:'59,130,246'},
+    {start:22.32, end:26.95, box:3,  badge:'4',  title:'视频与文档',           desc:'图文视频 · 报告 · 网页',         rgb:'139,92,246'},
+    {start:26.95, end:32.03, box:-1, badge:'终', title:'把任务交给我，马上开始！', desc:'你现在就可以开始一个任务',       rgb:'255,111,87'},
+  ];
+  const LIST = [
+    {seg:2, label:'编程开发',   sub:'写代码 · 修复问题 · 建网站', rgb:'13,181,164'},
+    {seg:3, label:'图片与语音', sub:'生成图片 · 生成专业旁白',     rgb:'255,111,87'},
+    {seg:4, label:'查资料',     sub:'搜索 · 总结 · 翻译',         rgb:'59,130,246'},
+    {seg:5, label:'视频与文档', sub:'图文视频 · 报告 · 网页',     rgb:'139,92,246'},
+    {seg:6, label:'马上开始',   sub:'把任务交给我，立即出发',     rgb:'255,111,87'},
+  ];
+
+  const player   = document.getElementById('player');
+  const playBtn  = document.getElementById('playBtn');
+  const timeNow  = document.getElementById('timeNow');
+  const timeDur  = document.getElementById('timeDur');
+  const barFill  = document.getElementById('barFill');
+  const barKnob  = document.getElementById('barKnob');
+  const barWrap  = document.getElementById('barWrap');
+  const caption  = document.getElementById('caption');
+  const capKick  = document.getElementById('capKicker');
+  const capTitle = document.getElementById('capTitle');
+  const capDesc  = document.getElementById('capDesc');
+  const hotspots = [...document.querySelectorAll('.hotspot')];
+  const segList  = document.getElementById('segList');
+
+  // build segment buttons
+  const segBtns = LIST.map((it, i) => {
+    const b = document.createElement('button');
+    b.className = 'segbtn';
+    b.style.setProperty('--rgb', it.rgb);
+    b.innerHTML = '<span class="num">' + (i + 1) + '</span>' +
+                  '<span><span class="t">' + it.label + '</span><br><span class="d">' + it.sub + '</span></span>' +
+                  '<span class="go">跳转到这段 ▸</span>';
+    b.addEventListener('click', () => seekToSeg(it.seg));
+    segList.appendChild(b);
+    return b;
+  });
+
+  function fmt(s){
+    if (!isFinite(s) || s < 0) s = 0;
+    const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+    return m + ':' + String(sec).padStart(2, '0');
+  }
+  function segAt(t){
+    for (let i = SEGMENTS.length - 1; i >= 0; i--) if (t >= SEGMENTS[i].start) return i;
+    return 0;
+  }
+  let lastSeg = -1;
+  function syncUI(){
+    const t = player.currentTime || 0;
+    const dur = player.duration || 32.03;
+    timeNow.textContent = fmt(t);
+    timeDur.textContent = fmt(dur);
+    const pct = Math.min(100, (t / dur) * 100);
+    barFill.style.width = pct + '%';
+    barKnob.style.left = pct + '%';
+
+    const si = segAt(t);
+    if (si !== lastSeg){
+      lastSeg = si;
+      const s = SEGMENTS[si];
+      capKick.textContent = si < 2 ? 'Arena 智能助手 · 开场'
+                          : si === 6 ? '最后，马上开始'
+                          : '能力 ' + (si - 1) + ' / 4';
+      capTitle.textContent = s.title;
+      capDesc.textContent = s.desc;
+      caption.classList.remove('pop'); void caption.offsetWidth; caption.classList.add('pop');
+
+      hotspots.forEach(h => h.classList.toggle('active', Number(h.dataset.box) === s.box));
+      segBtns.forEach((b, i) => b.classList.toggle('active', LIST[i].seg === si));
+    }
+  }
+  function seekToSeg(si){
+    player.currentTime = SEGMENTS[si].start + 0.03;
+    player.play();
+    lastSeg = -1; syncUI();
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (player.paused) { if (player.ended) player.currentTime = 0; player.play(); }
+    else player.pause();
+  });
+  player.addEventListener('play',  () => playBtn.textContent = '❚❚');
+  player.addEventListener('pause', () => playBtn.textContent = '▶');
+  player.addEventListener('ended', () => { playBtn.textContent = '↺'; lastSeg = -1; syncUI(); });
+  player.addEventListener('timeupdate', syncUI);
+  player.addEventListener('loadedmetadata', syncUI);
+  player.addEventListener('seeked', () => { lastSeg = -1; syncUI(); });
+
+  hotspots.forEach(h => h.addEventListener('click', () => seekToSeg(2 + Number(h.dataset.box))));
+
+  barWrap.addEventListener('click', (e) => {
+    const r = barWrap.getBoundingClientRect();
+    const ratio = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1);
+    player.currentTime = ratio * (player.duration || 32.03);
+    lastSeg = -1; syncUI();
+  });
+
+  syncUI();
+</script>
+</body>
+</html>
