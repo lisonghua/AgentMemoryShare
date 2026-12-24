@@ -1,5 +1,7 @@
 # AgentMemoryShare
 
+[![English](https://img.shields.io/badge/language-english-blue)](README.zh.md)
+
 Portable, local-first, markdown-based project memory — a Model Context Protocol (MCP) server plus a
 CLI for Codex, Claude Code, Cursor and GitHub Copilot (VS Code). Memories are plain Markdown files
 committed in your repo under `.memory/`; the agents share one readable, diffable knowledge base —
@@ -18,6 +20,9 @@ layer (`.agentmemory/handoffs/` — human-readable Markdown contract), a **lock*
 - **CJK-aware** — titles, search and slugs work with Chinese, Japanese, Korean and other non-Latin text.
 - **Agent-friendly** — one `install` command wires your AI tools to the server; one `serve` command
   exposes it over MCP stdio.
+
+> **Both languages are kept in sync.** [中文版 →](README.zh.md) · Every structural change to one
+> language's README must be mirrored in the other; the test suite fails if they drift.
 
 ## Install
 
