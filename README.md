@@ -26,6 +26,8 @@ layer (`.agentmemory/handoffs/` — human-readable Markdown contract), a **lock*
 
 ## Install
 
+### From the npm registry
+
 ```bash
 npm install -g agentmemory-share
 ```
@@ -36,7 +38,35 @@ Or run it once without installing:
 npx -y agentmemory-share <command>
 ```
 
-Requires Node.js >= 18.
+### From source (for Agent tools)
+
+```bash
+git clone https://github.com/lisonghua/AgentMemoryShare.git
+cd AgentMemoryShare
+npm install
+npm run build
+```
+
+Run it with the local build directly:
+
+```bash
+node dist/index.js <command>     # e.g. node dist/index.js skills show
+```
+
+or expose it as a global command:
+
+```bash
+npm link                          # exposes `agentmemory` on PATH
+```
+
+To have an Agent tool (Codex, Claude Code, Cursor or Copilot) run the install,
+ask it the following instruction:
+
+> Clone https://github.com/lisonghua/AgentMemoryShare.git, cd AgentMemoryShare,
+> run `npm install` and `npm run build`, then verify with
+> `node dist/index.js skills show`.
+
+Requires Node.js >= 18 and git.
 
 ## Setup
 
@@ -166,4 +196,4 @@ and unknown IDs return `isError` results instead of crashing.
 
 ## License
 
-MIT. © chrisleebizz (original work); © lisonghua (P1 refactor). See `LICENSE`.
+MIT. © lisonghua. See `LICENSE`.

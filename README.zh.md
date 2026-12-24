@@ -16,6 +16,8 @@
 
 ## 安装
 
+### 从 npm registry 安装
+
 ```bash
 npm install -g agentmemory-share
 ```
@@ -26,7 +28,34 @@ npm install -g agentmemory-share
 npx -y agentmemory-share <command>
 ```
 
-需要 Node.js >= 18。
+### 从源码安装（适用于 Agent 工具）
+
+```bash
+git clone https://github.com/lisonghua/AgentMemoryShare.git
+cd AgentMemoryShare
+npm install
+npm run build
+```
+
+可以直接使用本地构建运行：
+
+```bash
+node dist/index.js <command>     # 例如 node dist/index.js skills show
+```
+
+或者把它暴露为全局命令：
+
+```bash
+npm link                          # 将 agentmemory 暴露到 PATH
+```
+
+如果要交给 Agent 工具（Codex、Claude Code、Cursor 或 Copilot）执行安装，
+可直接复制下面这段指令给它：
+
+> 克隆 https://github.com/lisonghua/AgentMemoryShare.git，cd AgentMemoryShare，
+> 然后执行 `npm install` 和 `npm run build`，最后用 `node dist/index.js skills show` 验证。
+
+需要 Node.js >= 18 和 git。
 
 ## 配置
 
@@ -144,4 +173,4 @@ agentmemory skills <show|check|spec> # 共享技能规范 + 质量门
 
 ## 许可证
 
-MIT。© chrisleebizz（原始工作）；© lisonghua（P1 重构）。详见 `LICENSE`。
+MIT。© lisonghua。详见 `LICENSE`。
