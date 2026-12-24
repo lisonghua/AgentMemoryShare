@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-test/
+*.log
+.DS_Store
+*.tsbuildinfo
+
+# Local agent memory store (created at runtime)
+.memory/
+.agentmemory/
