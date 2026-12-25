@@ -1,0 +1,425 @@
+[
+  {
+    "id": "G01",
+    "label": "agentmemory",
+    "command": "<NODE-BIN>\\node.exe \"<CHECKOUT>\\\\dist\\\\index.js\" \"install\" \"--local\" \"--project\" \"<FIXTURE>\\\\mcp\\\\project with spaces\" \"--root\" \"<FIXTURE>\\\\mcp\\\\project with spaces\" \"--print\"",
+    "started_utc": "2026-12-25T02:08:38.079Z",
+    "ended_utc": "2026-12-25T02:08:38.277Z",
+    "exit": 0,
+    "stdout": "Would configure:\n  Claude Code → <FIXTURE>\\mcp\\project with spaces\\.mcp.json\n  Cursor → <FIXTURE>\\mcp\\project with spaces\\.cursor\\mcp.json\n  GitHub Copilot (VS Code) → <FIXTURE>\\mcp\\project with spaces\\.vscode\\mcp.json\n  Codex CLI → <FIXTURE>\\mcp\\home\\.codex\\config.toml\n\nServer invocation:\n  command: <NODE-BIN>\\node.exe\n  args: [\"<CHECKOUT>\\\\dist\\\\index.js\",\"serve\"]\n  env: {\"MEMORY_MCP_ROOT\":\"<FIXTURE>\\\\mcp\\\\project with spaces\"}\n",
+    "stderr": ""
+  },
+  {
+    "id": "G02",
+    "label": "agentmemory",
+    "command": "<NODE-BIN>\\node.exe \"<CHECKOUT>\\\\dist\\\\index.js\" \"install\" \"--local\" \"--project\" \"<FIXTURE>\\\\mcp\\\\project with spaces\" \"--root\" \"<FIXTURE>\\\\mcp\\\\project with spaces\"",
+    "started_utc": "2026-12-25T02:08:38.296Z",
+    "ended_utc": "2026-12-25T02:08:38.586Z",
+    "exit": 0,
+    "stdout": "updated   Claude Code                  <FIXTURE>\\mcp\\project with spaces\\.mcp.json\n           backed up → <FIXTURE>\\mcp\\project with spaces\\.mcp.json.bak\nupdated   Cursor                       <FIXTURE>\\mcp\\project with spaces\\.cursor\\mcp.json\n           backed up → <FIXTURE>\\mcp\\project with spaces\\.cursor\\mcp.json.bak\nupdated   GitHub Copilot (VS Code)     <FIXTURE>\\mcp\\project with spaces\\.vscode\\mcp.json\n           backed up → <FIXTURE>\\mcp\\project with spaces\\.vscode\\mcp.json.bak\nupdated   Codex CLI                    <FIXTURE>\\mcp\\home\\.codex\\config.toml\n           backed up → <FIXTURE>\\mcp\\home\\.codex\\config.toml.bak\n\nDone. Restart your AI tools to pick up the new MCP server.\n",
+    "stderr": ""
+  },
+  {
+    "id": "G03",
+    "label": "agentmemory",
+    "command": "<NODE-BIN>\\node.exe \"<FIXTURE>\\\\ascii runtime\\\\dist\\\\index.js\" \"install-hooks\" \"--local\" \"--project\" \"<FIXTURE>\\\\hooks\\\\project with spaces\" \"--root\" \"<FIXTURE>\\\\hooks\\\\project with spaces\"",
+    "started_utc": "2026-12-25T02:08:38.613Z",
+    "ended_utc": "2026-12-25T02:08:39.201Z",
+    "exit": 0,
+    "stdout": "updated   claude   <FIXTURE>\\hooks\\project with spaces\\.claude\\settings.json\n           backed up → <FIXTURE>\\hooks\\project with spaces\\.claude\\settings.json.bak\nupdated   codex    <FIXTURE>\\hooks\\home\\.codex\\config.toml\n           backed up → <FIXTURE>\\hooks\\home\\.codex\\config.toml.bak\n\nSkill spec: <FIXTURE>\\hooks\\project with spaces\\.agentmemory\\skills\\memory-skill.md\nDone. Restart your AI tools to pick up the new lifecycle hooks.\n",
+    "stderr": ""
+  },
+  {
+    "id": "G04",
+    "label": "agentmemory",
+    "command": "<NODE-BIN>\\node.exe \"<FIXTURE>\\\\ascii runtime\\\\dist\\\\index.js\" \"install-hooks\" \"--local\" \"--project\" \"<FIXTURE>\\\\hooks\\\\project with spaces\" \"--root\" \"<FIXTURE>\\\\hooks\\\\project with spaces\"",
+    "started_utc": "2026-12-25T02:08:39.209Z",
+    "ended_utc": "2026-12-25T02:08:39.439Z",
+    "exit": 0,
+    "stdout": "unchanged claude   <FIXTURE>\\hooks\\project with spaces\\.claude\\settings.json\nunchanged codex    <FIXTURE>\\hooks\\home\\.codex\\config.toml\n\nSkill spec: <FIXTURE>\\hooks\\project with spaces\\.agentmemory\\skills\\memory-skill.md\nDone. Restart your AI tools to pick up the new lifecycle hooks.\n",
+    "stderr": "",
+    "observation": [
+      {
+        "file": "<FIXTURE>\\hooks\\project with spaces\\.agentmemory\\hooks\\session-start.ps1",
+        "before_mtime_ms": 1798164519117.485,
+        "after_mtime_ms": 1798164519398.6086
+      },
+      {
+        "file": "<FIXTURE>\\hooks\\project with spaces\\.agentmemory\\hooks\\pre-compact.ps1",
+        "before_mtime_ms": 1798164519128.4836,
+        "after_mtime_ms": 1798164519404.8403
+      },
+      {
+        "file": "<FIXTURE>\\hooks\\project with spaces\\.agentmemory\\hooks\\session-end.ps1",
+        "before_mtime_ms": 1798164519134.4841,
+        "after_mtime_ms": 1798164519414.8884
+      },
+      {
+        "file": "<FIXTURE>\\hooks\\project with spaces\\.claude\\settings.json",
+        "before_mtime_ms": 1798164519149.4905,
+        "after_mtime_ms": 1798164519149.4905
+      },
+      {
+        "file": "<FIXTURE>\\hooks\\home\\.codex\\config.toml",
+        "before_mtime_ms": 1798164519167.4956,
+        "after_mtime_ms": 1798164519167.4956
+      },
+      {
+        "file": "<FIXTURE>\\hooks\\home\\.codex\\config.toml.bak",
+        "before_mtime_ms": 1798164518604.8726,
+        "after_mtime_ms": 1798164518604.8726
+      },
+      {
+        "file": "<FIXTURE>\\hooks\\project with spaces\\.claude\\settings.json.bak",
+        "before_mtime_ms": 1798164518602.8557,
+        "after_mtime_ms": 1798164518602.8557
+      },
+      {
+        "file": "<FIXTURE>\\hooks\\project with spaces\\.agentmemory\\skills\\memory-skill.md",
+        "before_mtime_ms": 1798164519187.7734,
+        "after_mtime_ms": 1798164519187.7734
+      }
+    ]
+  },
+  {
+    "id": "G05",
+    "label": "session-start",
+    "command": "powershell.exe \"-NoProfile\" \"-ExecutionPolicy\" \"Bypass\" \"-File\" \"<FIXTURE>\\\\hooks\\\\project with spaces\\\\.agentmemory\\\\hooks\\\\session-start.ps1\"",
+    "started_utc": "2026-12-25T02:08:39.448Z",
+    "ended_utc": "2026-12-25T02:08:39.973Z",
+    "exit": 0,
+    "stdout": "## Shared memory context\n\n(empty — no memories, tasks, handoff or locks yet)\n",
+    "stderr": ""
+  },
+  {
+    "id": "G05",
+    "label": "pre-compact",
+    "command": "powershell.exe \"-NoProfile\" \"-ExecutionPolicy\" \"Bypass\" \"-File\" \"<FIXTURE>\\\\hooks\\\\project with spaces\\\\.agentmemory\\\\hooks\\\\pre-compact.ps1\"",
+    "started_utc": "2026-12-25T02:08:39.973Z",
+    "ended_utc": "2026-12-25T02:08:40.519Z",
+    "exit": 0,
+    "stdout": "Saved handoff on pre-compact — 2026-12-25T02:08:40.463Z\n",
+    "stderr": ""
+  },
+  {
+    "id": "G05",
+    "label": "session-end",
+    "command": "powershell.exe \"-NoProfile\" \"-ExecutionPolicy\" \"Bypass\" \"-File\" \"<FIXTURE>\\\\hooks\\\\project with spaces\\\\.agentmemory\\\\hooks\\\\session-end.ps1\"",
+    "started_utc": "2026-12-25T02:08:40.519Z",
+    "ended_utc": "2026-12-25T02:08:41.044Z",
+    "exit": 0,
+    "stdout": "Saved handoff on session-end — 2026-12-25T02:08:40.996Z\n",
+    "stderr": ""
+  },
+  {
+    "id": "G06",
+    "label": "agentmemory",
+    "command": "<NODE-BIN>\\node.exe \"<FIXTURE>\\\\ascii runtime\\\\dist\\\\index.js\" \"install-hooks\" \"claude\" \"--local\" \"--project\" \"<FIXTURE>\\\\chinese\\\\中文 项目\" \"--root\" \"<FIXTURE>\\\\chinese\\\\中文 项目\"",
+    "started_utc": "2026-12-25T02:08:41.048Z",
+    "ended_utc": "2026-12-25T02:08:41.303Z",
+    "exit": 0,
+    "stdout": "created   claude   <FIXTURE>\\chinese\\中文 项目\\.claude\\settings.json\n\nSkill spec: <FIXTURE>\\chinese\\中文 项目\\.agentmemory\\skills\\memory-skill.md\nDone. Restart your AI tools to pick up the new lifecycle hooks.\n",
+    "stderr": "",
+    "observation": {
+      "leading_bytes_hex": "232047656e",
+      "embedded_root": "& \"<NODE-BIN>\\node.exe\" \"<FIXTURE>\\ascii runtime\\dist\\index.js\" hook session-start --root \"<FIXTURE>\\chinese\\中文 项目\"",
+      "fixture_directories": [
+        "app",
+        "home",
+        "temp",
+        "中文 项目",
+        "涓枃 椤圭洰"
+      ],
+      "other_directories_containing_state_log": [
+        "涓枃 椤圭洰"
+      ]
+    }
+  },
+  {
+    "id": "G06",
+    "label": "session-start",
+    "command": "powershell.exe \"-NoProfile\" \"-ExecutionPolicy\" \"Bypass\" \"-File\" \"<FIXTURE>\\\\chinese\\\\中文 项目\\\\.agentmemory\\\\hooks\\\\session-start.ps1\"",
+    "started_utc": "2026-12-25T02:08:41.304Z",
+    "ended_utc": "2026-12-25T02:08:41.879Z",
+    "exit": 0,
+    "stdout": "## Shared memory context\n\n(empty — no memories, tasks, handoff or locks yet)\n",
+    "stderr": ""
+  },
+  {
+    "id": "G06",
+    "label": "pre-compact",
+    "command": "powershell.exe \"-NoProfile\" \"-ExecutionPolicy\" \"Bypass\" \"-File\" \"<FIXTURE>\\\\chinese\\\\中文 项目\\\\.agentmemory\\\\hooks\\\\pre-compact.ps1\"",
+    "started_utc": "2026-12-25T02:08:41.880Z",
+    "ended_utc": "2026-12-25T02:08:42.454Z",
+    "exit": 0,
+    "stdout": "Saved handoff on pre-compact — 2026-12-25T02:08:42.398Z\n",
+    "stderr": ""
+  },
+  {
+    "id": "G06",
+    "label": "session-end",
+    "command": "powershell.exe \"-NoProfile\" \"-ExecutionPolicy\" \"Bypass\" \"-File\" \"<FIXTURE>\\\\chinese\\\\中文 项目\\\\.agentmemory\\\\hooks\\\\session-end.ps1\"",
+    "started_utc": "2026-12-25T02:08:42.454Z",
+    "ended_utc": "2026-12-25T02:08:43.000Z",
+    "exit": 0,
+    "stdout": "Saved handoff on session-end — 2026-12-25T02:08:42.944Z\n",
+    "stderr": ""
+  },
+  {
+    "id": "G07",
+    "label": "git init",
+    "command": "C:/Program Files/Git/cmd/git.exe \"init\" \"-q\"",
+    "started_utc": "2026-12-25T02:08:43.005Z",
+    "ended_utc": "2026-12-25T02:08:43.179Z",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "id": "G07",
+    "label": "agentmemory",
+    "command": "<NODE-BIN>\\node.exe \"<CHECKOUT>\\\\dist\\\\index.js\" \"install\" \"claude\" \"--local\" \"--project\" \"<FIXTURE>\\\\claude-mcp\\\\project with spaces\" \"--root\" \"<FIXTURE>\\\\claude-mcp\\\\project with spaces\"",
+    "started_utc": "2026-12-25T02:08:43.179Z",
+    "ended_utc": "2026-12-25T02:08:43.416Z",
+    "exit": 0,
+    "stdout": "created   Claude Code                  <FIXTURE>\\claude-mcp\\project with spaces\\.mcp.json\n\nDone. Restart your AI tools to pick up the new MCP server.\n",
+    "stderr": ""
+  },
+  {
+    "id": "G07",
+    "label": "claude mcp get before approval",
+    "command": "<CLAUDE> \"mcp\" \"get\" \"memory\"",
+    "started_utc": "2026-12-25T02:08:43.417Z",
+    "ended_utc": "2026-12-25T02:08:43.780Z",
+    "exit": 0,
+    "stdout": "memory:\n  Scope: Project config (shared via .mcp.json)\n  Status: ⏸ Pending approval (run `claude` here and approve when asked)\n  Type: stdio\n  Command: <NODE-BIN>\\node.exe\n  Args: <CHECKOUT>\\dist\\index.js serve\n  Environment:\n    MEMORY_MCP_ROOT=<FIXTURE>\\claude-mcp\\project with spaces\n\nTo remove this server, run: claude mcp remove memory -s project\n",
+    "stderr": ""
+  },
+  {
+    "id": "G07",
+    "label": "claude mcp get after isolated approval",
+    "command": "<CLAUDE> \"mcp\" \"get\" \"memory\"",
+    "started_utc": "2026-12-25T02:08:43.783Z",
+    "ended_utc": "2026-12-25T02:08:44.548Z",
+    "exit": 0,
+    "stdout": "memory:\n  Scope: Project config (shared via .mcp.json)\n  Status: √ Connected\n  Type: stdio\n  Command: <NODE-BIN>\\node.exe\n  Args: <CHECKOUT>\\dist\\index.js serve\n  Environment:\n    MEMORY_MCP_ROOT=<FIXTURE>\\claude-mcp\\project with spaces\n\nTo remove this server, run: claude mcp remove memory -s project\n",
+    "stderr": ""
+  },
+  {
+    "id": "G08",
+    "label": "git init",
+    "command": "C:/Program Files/Git/cmd/git.exe \"init\" \"-q\"",
+    "started_utc": "2026-12-25T02:08:44.552Z",
+    "ended_utc": "2026-12-25T02:08:44.692Z",
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "id": "G08",
+    "label": "agentmemory",
+    "command": "<NODE-BIN>\\node.exe \"<FIXTURE>\\\\ascii runtime\\\\dist\\\\index.js\" \"install-hooks\" \"claude\" \"--local\" \"--project\" \"<FIXTURE>\\\\claude-hooks\\\\project with spaces\" \"--root\" \"<FIXTURE>\\\\claude-hooks\\\\project with spaces\"",
+    "started_utc": "2026-12-25T02:08:44.692Z",
+    "ended_utc": "2026-12-25T02:08:44.964Z",
+    "exit": 0,
+    "stdout": "created   claude   <FIXTURE>\\claude-hooks\\project with spaces\\.claude\\settings.json\n\nSkill spec: <FIXTURE>\\claude-hooks\\project with spaces\\.agentmemory\\skills\\memory-skill.md\nDone. Restart your AI tools to pick up the new lifecycle hooks.\n",
+    "stderr": ""
+  },
+  {
+    "id": "G08",
+    "label": "generated-init",
+    "command": "<CLAUDE> \"--init-only\" \"--setting-sources\" \"project,local\" \"--debug-file\" \"<FIXTURE>\\\\claude-hooks\\\\generated-init.log\"",
+    "started_utc": "2026-12-25T02:08:44.966Z",
+    "ended_utc": "2026-12-25T02:08:45.931Z",
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "observation": [],
+    "generated_event_entry": [
+      {
+        "keys": [
+          "type",
+          "command"
+        ]
+      }
+    ],
+    "state_log_exists": false
+  },
+  {
+    "id": "G08",
+    "label": "reference-init",
+    "command": "<CLAUDE> \"--init-only\" \"--setting-sources\" \"project,local\" \"--debug-file\" \"<FIXTURE>\\\\claude-hooks\\\\reference-init.log\"",
+    "started_utc": "2026-12-25T02:08:45.933Z",
+    "ended_utc": "2026-12-25T02:08:47.377Z",
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "observation": [
+      "2026-12-25T02:08:47.355Z [DEBUG] Hooks: SessionStart:startup [powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"<FIXTURE>\\claude-hooks\\project with spaces\\.agentmemory\\hooks\\session-start.ps1\"] finished with status 0 (852ms)",
+      "2026-12-25T02:08:47.357Z [DEBUG] \"Hook SessionStart:startup (SessionStart) success:\\n## Shared memory context\\n\\n(empty — no memories, tasks, handoff or locks yet)\""
+    ],
+    "generated_event_entry": [
+      {
+        "keys": [
+          "matcher",
+          "hooks"
+        ]
+      }
+    ],
+    "state_log_exists": true
+  },
+  {
+    "id": "G09",
+    "label": "agentmemory",
+    "command": "<NODE-BIN>\\node.exe \"<CHECKOUT>\\\\dist\\\\index.js\" \"install\" \"codex\" \"--local\" \"--project\" \"<FIXTURE>\\\\codex-mcp\\\\project with spaces\" \"--root\" \"<FIXTURE>\\\\codex-mcp\\\\project with spaces\"",
+    "started_utc": "2026-12-25T02:08:47.387Z",
+    "ended_utc": "2026-12-25T02:08:47.620Z",
+    "exit": 0,
+    "stdout": "created   Codex CLI                    <FIXTURE>\\codex-mcp\\home\\.codex\\config.toml\n\nDone. Restart your AI tools to pick up the new MCP server.\n",
+    "stderr": ""
+  },
+  {
+    "id": "G09",
+    "label": "codex mcp get memory --json",
+    "command": "<CODEX> \"mcp\" \"get\" \"memory\" \"--json\"",
+    "started_utc": "2026-12-25T02:08:47.620Z",
+    "ended_utc": "2026-12-25T02:08:47.731Z",
+    "exit": 0,
+    "stdout": "{\n  \"name\": \"memory\",\n  \"enabled\": true,\n  \"disabled_reason\": null,\n  \"transport\": {\n    \"type\": \"stdio\",\n    \"command\": \"<NODE-BIN>\\\\node.exe\",\n    \"args\": [\n      \"<CHECKOUT>\\\\dist\\\\index.js\",\n      \"serve\"\n    ],\n    \"env\": {\n      \"MEMORY_MCP_ROOT\": \"<FIXTURE>\\\\codex-mcp\\\\project with spaces\"\n    },\n    \"env_vars\": [],\n    \"cwd\": null\n  },\n  \"enabled_tools\": null,\n  \"disabled_tools\": null,\n  \"startup_timeout_sec\": null,\n  \"tool_timeout_sec\": null\n}\n",
+    "stderr": ""
+  },
+  {
+    "id": "G10",
+    "label": "agentmemory",
+    "command": "<NODE-BIN>\\node.exe \"<FIXTURE>\\\\ascii runtime\\\\dist\\\\index.js\" \"install-hooks\" \"codex\" \"--local\" \"--project\" \"<FIXTURE>\\\\codex-hooks\\\\project with spaces\" \"--root\" \"<FIXTURE>\\\\codex-hooks\\\\project with spaces\"",
+    "started_utc": "2026-12-25T02:08:47.734Z",
+    "ended_utc": "2026-12-25T02:08:48.001Z",
+    "exit": 0,
+    "stdout": "created   codex    <FIXTURE>\\codex-hooks\\home\\.codex\\config.toml\n\nSkill spec: <FIXTURE>\\codex-hooks\\project with spaces\\.agentmemory\\skills\\memory-skill.md\nDone. Restart your AI tools to pick up the new lifecycle hooks.\n",
+    "stderr": ""
+  },
+  {
+    "id": "G10",
+    "label": "Codex strict parser after install",
+    "command": "<CODEX> \"app-server\" \"--strict-config\" \"--print-startup-config\"",
+    "started_utc": "2026-12-25T02:08:48.001Z",
+    "ended_utc": "2026-12-25T02:08:48.096Z",
+    "exit": 0,
+    "stdout": "{\"appServerVersion\":\"0.180.0-alpha.5.1\",\"configRequirements\":{\"supportsIndependentSpeedModes\":true,\"requirements\":null}}\n",
+    "stderr": ""
+  },
+  {
+    "id": "G10",
+    "label": "Codex hooks/list with generated TOML",
+    "command": "<CODEX> app-server --stdio (initialize, hooks/list {\"cwds\":[\"<FIXTURE>\\\\codex-hooks\\\\project with spaces\"]})",
+    "started_utc": "2026-12-25T02:08:48.097Z",
+    "ended_utc": "2026-12-25T02:08:48.639Z",
+    "exit": 0,
+    "stdout": "{\"id\":1,\"result\":{\"userAgent\":\"ams-validation/0.180.0-alpha.5.1 (Windows 10.0.19045; x86_64) unknown (ams-validation; 1.0.0)\",\"codexHome\":\"<FIXTURE>\\\\codex-hooks\\\\home\\\\.codex\",\"platformFamily\":\"windows\",\"platformOs\":\"windows\"}}\n{\"id\":2,\"result\":{\"data\":[{\"cwd\":\"<FIXTURE>\\\\codex-hooks\\\\project with spaces\",\"hooks\":[],\"warnings\":[],\"errors\":[]}]}}",
+    "stderr": ""
+  },
+  {
+    "id": "G10",
+    "label": "Codex hooks/list with positive-control hooks.json",
+    "command": "<CODEX> app-server --stdio (initialize, hooks/list {\"cwds\":[\"<FIXTURE>\\\\codex-hooks\\\\project with spaces\"]})",
+    "started_utc": "2026-12-25T02:08:48.641Z",
+    "ended_utc": "2026-12-25T02:08:48.845Z",
+    "exit": 0,
+    "stdout": "{\"id\":1,\"result\":{\"userAgent\":\"ams-validation/0.180.0-alpha.5.1 (Windows 10.0.19045; x86_64) unknown (ams-validation; 1.0.0)\",\"codexHome\":\"<FIXTURE>\\\\codex-hooks\\\\home\\\\.codex\",\"platformFamily\":\"windows\",\"platformOs\":\"windows\"}}\n{\"id\":2,\"result\":{\"data\":[{\"cwd\":\"<FIXTURE>\\\\codex-hooks\\\\project with spaces\",\"hooks\":[{\"key\":\"<FIXTURE>\\\\codex-hooks\\\\home\\\\.codex\\\\hooks.json:pre_compact:0:0\",\"eventName\":\"preCompact\",\"handlerType\":\"command\",\"command\":\"cmd.exe /d /c exit 0\",\"async\":false,\"matcher\":null,\"timeoutSec\":600,\"statusMessage\":null,\"additionalContextLimit\":null,\"sourcePath\":\"<FIXTURE>\\\\codex-hooks\\\\home\\\\.codex\\\\hooks.json\",\"source\":\"user\",\"pluginId\":null,\"environmentId\":null,\"displayOrder\":0,\"enabled\":true,\"isManaged\":false,\"currentHash\":\"sha256:9f7cb2a6fe87718dc1452f86fc6fc7f6c663a522b167fa95adb752ea3e1f6d2d\",\"trustStatus\":\"untrusted\"},{\"key\":\"<FIXTURE>\\\\codex-hooks\\\\home\\\\.codex\\\\hooks.json:session_start:0:0\",\"eventName\":\"sessionStart\",\"handlerType\":\"command\",\"command\":\"cmd.exe /d /c exit 0\",\"async\":false,\"matcher\":null,\"timeoutSec\":600,\"statusMessage\":null,\"additionalContextLimit\":null,\"sourcePath\":\"<FIXTURE>\\\\codex-hooks\\\\home\\\\.codex\\\\hooks.json\",\"source\":\"user\",\"pluginId\":null,\"environmentId\":null,\"displayOrder\":1,\"enabled\":true,\"isManaged\":false,\"currentHash\":\"sha256:510b252babd9d16931802bbcfc38077e43fb586ed3d514257b5190cc750d61d0\",\"trustStatus\":\"untrusted\"},{\"key\":\"<FIXTURE>\\\\codex-hooks\\\\home\\\\.codex\\\\hooks.json:session_end:0:0\",\"eventName\":\"sessionEnd\",\"handlerType\":\"command\",\"command\":\"cmd.exe /d /c exit 0\",\"async\":false,\"matcher\":null,\"timeoutSec\":1,\"statusMessage\":null,\"additionalContextLimit\":null,\"sourcePath\":\"<FIXTURE>\\\\codex-hooks\\\\home\\\\.codex\\\\hooks.json\",\"source\":\"user\",\"pluginId\":null,\"environmentId\":null,\"displayOrder\":2,\"enabled\":true,\"isManaged\":false,\"currentHash\":\"sha256:772d1520133643e59ae076ab11bf56dad8ea90cd5ac125b66f428877229f7794\",\"trustStatus\":\"untrusted\"}],\"warnings\":[],\"errors\":[]}]}}",
+    "stderr": ""
+  },
+  {
+    "id": "G11",
+    "label": "agentmemory",
+    "command": "<NODE-BIN>\\node.exe \"<CHECKOUT>\\\\dist\\\\index.js\" \"install\" \"codex\" \"--local\" \"--project\" \"<FIXTURE>\\\\codex-home\\\\project with spaces\" \"--root\" \"<FIXTURE>\\\\codex-home\\\\project with spaces\"",
+    "started_utc": "2026-12-25T02:08:48.849Z",
+    "ended_utc": "2026-12-25T02:08:49.192Z",
+    "exit": 0,
+    "stdout": "created   Codex CLI                    <FIXTURE>\\codex-home\\home\\.codex\\config.toml\n\nDone. Restart your AI tools to pick up the new MCP server.\n",
+    "stderr": ""
+  },
+  {
+    "id": "G11",
+    "label": "Codex with explicit CODEX_HOME",
+    "command": "<CODEX> \"mcp\" \"get\" \"memory\" \"--json\"",
+    "started_utc": "2026-12-25T02:08:49.193Z",
+    "ended_utc": "2026-12-25T02:08:49.294Z",
+    "exit": 1,
+    "stdout": "",
+    "stderr": "Error: No MCP server named 'memory' found.\n",
+    "observation": {
+      "expected_target_exists": false,
+      "default_target_exists": true
+    }
+  },
+  {
+    "id": "G12",
+    "label": "agentmemory",
+    "command": "<NODE-BIN>\\node.exe \"<CHECKOUT>\\\\dist\\\\index.js\" \"install\" \"codex\" \"--local\" \"--project\" \"<FIXTURE>\\\\codex-tools\\\\project with spaces\" \"--root\" \"<FIXTURE>\\\\codex-tools\\\\project with spaces\"",
+    "started_utc": "2026-12-25T02:08:49.299Z",
+    "ended_utc": "2026-12-25T02:08:49.531Z",
+    "exit": 0,
+    "stdout": "created   Codex CLI                    <FIXTURE>\\codex-tools\\home\\.codex\\config.toml\n\nDone. Restart your AI tools to pick up the new MCP server.\n",
+    "stderr": ""
+  },
+  {
+    "id": "G12",
+    "label": "Codex enumerates actual MCP tools",
+    "command": "<CODEX> app-server --stdio (initialize, mcpServerStatus/list {\"serverName\":\"memory\",\"detail\":\"toolsAndAuthOnly\"})",
+    "started_utc": "2026-12-25T02:08:49.531Z",
+    "ended_utc": "2026-12-25T02:08:52.244Z",
+    "exit": 0,
+    "stdout": "{\"server\":\"memory\",\"toolCount\":28,\"tools\":[\"task_create\",\"task_next\",\"task_fail\",\"memory_delete\",\"handoff_update\",\"memory_get\",\"handoff_read\",\"memory_normalize\",\"memory_reindex\",\"memory_update\",\"task_cancel\",\"task_claim\",\"lock_release\",\"memory_list\",\"lock_conflict_check\",\"lock_heartbeat\",\"memory_search\",\"lock_acquire\",\"task_list\",\"task_update\",\"lock_sweep\",\"memory_tags\",\"memory_create\",\"skill_check\",\"handoff_create\",\"task_complete\",\"handoff_history\",\"skill_spec\"],\"authStatus\":\"unsupported\"}",
+    "stderr": ""
+  },
+  {
+    "id": "S01",
+    "label": "agentmemory",
+    "command": "<NODE-BIN>\\node.exe \"<CHECKOUT>\\\\dist\\\\index.js\" \"skills\" \"spec\" \"--root\" \"<FIXTURE>\\\\skills\\\\project with spaces\"",
+    "started_utc": "2026-12-25T02:08:52.249Z",
+    "ended_utc": "2026-12-25T02:08:52.441Z",
+    "exit": 0,
+    "stdout": "Skill spec: <FIXTURE>\\skills\\project with spaces\\.agentmemory\\skills\\memory-skill.md\n",
+    "stderr": ""
+  },
+  {
+    "id": "S01",
+    "label": "agentmemory",
+    "command": "<NODE-BIN>\\node.exe \"<CHECKOUT>\\\\dist\\\\index.js\" \"skills\" \"spec\" \"--root\" \"<FIXTURE>\\\\skills\\\\project with spaces\"",
+    "started_utc": "2026-12-25T02:08:52.444Z",
+    "ended_utc": "2026-12-25T02:08:52.651Z",
+    "exit": 0,
+    "stdout": "Skill spec: <FIXTURE>\\skills\\project with spaces\\.agentmemory\\skills\\memory-skill.md\n",
+    "stderr": ""
+  },
+  {
+    "id": "S01",
+    "label": "agentmemory",
+    "command": "<NODE-BIN>\\node.exe \"<CHECKOUT>\\\\dist\\\\index.js\" \"skills\" \"show\" \"--root\" \"<FIXTURE>\\\\skills\\\\project with spaces\"",
+    "started_utc": "2026-12-25T02:08:52.652Z",
+    "ended_utc": "2026-12-25T02:08:52.873Z",
+    "exit": 0,
+    "stdout": "---\nname: memory-shared-skill\nversion: 0.1.0\nskillVersion: 1.0.0\nstatus: active\nappliesTo: [codex, claude-code, cursor, copilot]\nstore: <FIXTURE>\\skills\\project with spaces\\.agentmemory\n---\n\n# Shared Memory — Skill Spec\n\nYou are working in a project governed by **AgentMemoryShare** (\"ams\").\nThis file is the canonical spec for how to use it. Read it once; after that,\nuse the MCP tools.\n\n## Where things live\n\n| Path | What |\n|---|---|\n| `.memory/memories/**/*.md` | Durable memories (markdown, frontmatter) — **the fact source** |\n| `.agentmemory/tasks/` | Task records (JSON) — machine-managed state |\n| `.agentmemory/handoffs/current.md` | The latest handoff snapshot (人读契约) |\n| `.agentmemory/handoffs/history/` | Timestamped handoff history snapshots |\n| `.agentmemory/locks/` | Active locks (JSON) — file/directory/memory scopes |\n| `.agentmemory/hooks/state-log.jsonl` | Append-only lifecycle event log |\n| `.agentmemory/skills/memory-skill.md` | This spec |\n\n## Roles\n\n- **Memories** are facts humans and agents share. Write them with `memory_create`\n  or `ams add`. Search before creating (`memory_search`).\n- **Tasks** are work items: `task_create → task_claim → task_update → task_complete`.\n  Terminal states: completed / failed / cancelled.\n- **Handoffs** are human-readable contracts between agents: `handoff_create`\n  on session start/end. The file is markdown, not JSON — do not rewrite it ad hoc.\n- **Locks** are exclusive scopes at a moment in time: `lock_acquire →\n  lock_heartbeat → lock_release`. Never delete another agent's lock; heartbeat or\n  release must verify the owner.\n\n## Rules\n\n1. **Never** hold a lock you do not own.\n2. **Never** write directly to `.agentmemory/**` files.\n3. **Always** search memories before creating (`memory_search`).\n4. **Always** record your handoff before stopping, compacting, or switching agents\n   (`handoff_create` or the pre-compact hook).\n5. Keep memories concise and dated; tag everything.\n\n## Hook events (installed by `install-hooks`)\n\n| Client | Event | Script |\n|---|---|---|\n| Claude Code | SessionStart | `<FIXTURE>\\skills\\project with spaces\\.agentmemory\\hooks/session-start.sh` |\n| Claude Code | PreCompact | `<FIXTURE>\\skills\\project with spaces\\.agentmemory\\hooks/pre-compact.sh` |\n| Claude Code | Stop | `<FIXTURE>\\skills\\project with spaces\\.agentmemory\\hooks/session-end.sh` |\n| Codex | session-start / pre-compact / session-end | same scripts (via `.codex/config.toml`) |\n\nHooks are best-effort: they write `state-log.jsonl` and the handoff\nsnapshot, then print a short confirmation. Failures are logged to stderr,\nnever fatal to the session.\n\n## Commands\n\n```bash\nagentmemory hook session-start [--root <dir>]   # print context block\nagentmemory hook pre-compact     [--root <dir>]   # save handoff\nagentmemory hook session-end     [--root <dir>]   # save handoff\nagentmemory install-hooks        # install scripts + wire client configs\nagentmemory skills show           # print this spec\nagentmemory skills check --title ... --content ... --tags a,b   # quality gate\n```\n\n## Quality gate\n\nDrafts are checked by `skill_check` (MCP) or `ams skills check` (CLI):\ntitle (required, 3–200 chars) · content (required, ≥200 chars recommended,\n≤10,000) · tags (≤20, each valid slug-ish). Empty title/content is rejected;\nthin content and missing tags are warnings only.\n\nFixture manual marker\n\n",
+    "stderr": ""
+  },
+  {
+    "id": "S02",
+    "label": "agentmemory",
+    "command": "<NODE-BIN>\\node.exe \"<CHECKOUT>\\\\dist\\\\index.js\" \"skills\" \"check\" \"--title\" \"Windows draft\" \"--content\" \"A complete test draft with enough content to validate the shared quality gate on Windows.\" \"--tags\" \"windows,验证\"",
+    "started_utc": "2026-12-25T02:08:52.878Z",
+    "ended_utc": "2026-12-25T02:08:53.093Z",
+    "exit": 0,
+    "stdout": "✓ Quality check passed\n  ⚠ content is thin (89 chars; consider ≥ 200)\n",
+    "stderr": ""
+  },
+  {
+    "id": "S02",
+    "label": "agentmemory",
+    "command": "<NODE-BIN>\\node.exe \"<CHECKOUT>\\\\dist\\\\index.js\" \"skills\" \"check\" \"--title\" \"\" \"--content\" \"\"",
+    "started_utc": "2026-12-25T02:08:53.093Z",
+    "ended_utc": "2026-12-25T02:08:53.323Z",
+    "exit": 1,
+    "stdout": "✗ Quality check failed:\n  ✗ title is required and must not be blank\n  ✗ content is required and must not be blank\n  ⚠ no tags — consider tagging this for recall\n",
+    "stderr": ""
+  }
+]

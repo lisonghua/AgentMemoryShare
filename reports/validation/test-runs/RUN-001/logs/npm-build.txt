@@ -1,0 +1,5 @@
+
+> agentmemory-share@0.1.0 build
+> tsc -p tsconfig.json && node scripts/postbuild.mjs
+
+postbuild: dist/index.js is executable
