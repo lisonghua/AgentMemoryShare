@@ -4,20 +4,196 @@
 
 | Bug | 严重程度 | 模块 | 状态 | 首次发现 | 修复提交 / 回归 |
 | --- | --- | --- | --- | --- | --- |
-| [BUG-001 · Windows 默认 cmd 下 npm clean 无法执行](test-runs/RUN-001/defects.md#bug-001) | Medium | 安装与发布 | OPEN | RUN-001 |  |
-| [BUG-002 · 记忆全损坏时 CLI 将解析错误显示为空结果](test-runs/RUN-001/defects.md#bug-002) | Medium | Memory / CLI | OPEN | RUN-001 |  |
-| [BUG-003 · Task 接受带无效后缀的进度输入](test-runs/RUN-001/defects.md#bug-003) | Low | Task / CLI | OPEN | RUN-001 |  |
-| [BUG-004 · Task 通过 update 取消后保留领取人](test-runs/RUN-001/defects.md#bug-004) | Medium | Task | OPEN | RUN-001 |  |
-| [BUG-005 · Handoff 更新状态时覆盖 frontmatter 损坏的当前快照](test-runs/RUN-001/defects.md#bug-005) | Medium | Handoff | OPEN | RUN-001 |  |
-| [BUG-006 · Handoff 对合法 Markdown 叙述静默截断二级标题以下的内容](test-runs/RUN-001/defects.md#bug-006) | Medium | Handoff | OPEN | RUN-001 |  |
-| [BUG-007 · Handoff 空清单变为含人类占位符的业务数据](test-runs/RUN-001/defects.md#bug-007) | Low | Handoff | OPEN | RUN-001 |  |
-| [BUG-008 · 不同所有者可同时获得同一目标的活动锁](test-runs/RUN-001/defects.md#bug-008) | High | Lock | OPEN | RUN-001 |  |
-| [BUG-009 · Lock 查不到同一 Windows 文件的大小写或分隔符变体](test-runs/RUN-001/defects.md#bug-009) | Medium | Lock / Windows | OPEN | RUN-001 |  |
-| [BUG-010 · MCP 接受 jsonrpc 版本无效的请求](test-runs/RUN-001/defects.md#bug-010) | Low | MCP / JSON-RPC | OPEN | RUN-001 |  |
-| [BUG-011 · install-hooks 重跑改写脚本](test-runs/RUN-001/defects.md#bug-011) | Low | Hooks 安装 | OPEN | RUN-001 |  |
-| [BUG-012 · PowerShell 5.1 下中文根目录被当作乱码路径](test-runs/RUN-001/defects.md#bug-012) | High | Windows Hooks | OPEN | RUN-001 |  |
-| [BUG-013 · Claude Code 未执行安装生成的 SessionStart](test-runs/RUN-001/defects.md#bug-013) | High | Claude Code Hooks | OPEN | RUN-001 |  |
-| [BUG-014 · Codex 未发现安装生成的三个 Hooks](test-runs/RUN-001/defects.md#bug-014) | High | Codex Hooks | OPEN | RUN-001 |  |
-| [BUG-015 · Codex 安装忽略显式 CODEX_HOME](test-runs/RUN-001/defects.md#bug-015) | Medium | Codex 配置定位 | OPEN | RUN-001 |  |
-| [BUG-016 · 强制结束写入进程后下一次写入未清理遗留临时文件](test-runs/RUN-001/defects.md#bug-016) | Low | Memory / Windows | OPEN | RUN-001 |  |
-| [BUG-017 · 临时文件被 Windows 句柄占用时，更新失败并删除原记忆](test-runs/RUN-001/defects.md#bug-017) | High | Memory / Windows | OPEN | RUN-001 |  |
+| [BUG-001 · Windows 默认 cmd 下 npm clean 无法执行](test-runs/RUN-001/defects.md#bug-001) | Medium | 安装与发布 | FIXED | RUN-001 | 云端修复见下方记录（待 Windows 回归） |
+| [BUG-002 · 记忆全损坏时 CLI 将解析错误显示为空结果](test-runs/RUN-001/defects.md#bug-002) | Medium | Memory / CLI | FIXED | RUN-001 | 云端修复见下方记录（待 Windows 回归） |
+| [BUG-003 · Task 接受带无效后缀的进度输入](test-runs/RUN-001/defects.md#bug-003) | Low | Task / CLI | FIXED | RUN-001 | 云端修复见下方记录（待 Windows 回归） |
+| [BUG-004 · Task 通过 update 取消后保留领取人](test-runs/RUN-001/defects.md#bug-004) | Medium | Task | FIXED | RUN-001 | 云端修复见下方记录（待 Windows 回归） |
+| [BUG-005 · Handoff 更新状态时覆盖 frontmatter 损坏的当前快照](test-runs/RUN-001/defects.md#bug-005) | Medium | Handoff | FIXED | RUN-001 | 云端修复见下方记录（待 Windows 回归） |
+| [BUG-006 · Handoff 对合法 Markdown 叙述静默截断二级标题以下的内容](test-runs/RUN-001/defects.md#bug-006) | Medium | Handoff | FIXED | RUN-001 | 云端修复见下方记录（待 Windows 回归） |
+| [BUG-007 · Handoff 空清单变为含人类占位符的业务数据](test-runs/RUN-001/defects.md#bug-007) | Low | Handoff | FIXED | RUN-001 | 云端修复见下方记录（待 Windows 回归） |
+| [BUG-008 · 不同所有者可同时获得同一目标的活动锁](test-runs/RUN-001/defects.md#bug-008) | High | Lock | FIXED | RUN-001 | 云端修复见下方记录（待 Windows 回归） |
+| [BUG-009 · Lock 查不到同一 Windows 文件的大小写或分隔符变体](test-runs/RUN-001/defects.md#bug-009) | Medium | Lock / Windows | FIXED | RUN-001 | 云端修复见下方记录（待 Windows 回归） |
+| [BUG-010 · MCP 接受 jsonrpc 版本无效的请求](test-runs/RUN-001/defects.md#bug-010) | Low | MCP / JSON-RPC | FIXED | RUN-001 | 云端修复见下方记录（待 Windows 回归） |
+| [BUG-011 · install-hooks 重跑改写脚本](test-runs/RUN-001/defects.md#bug-011) | Low | Hooks 安装 | FIXED | RUN-001 | 云端修复见下方记录（待 Windows 回归） |
+| [BUG-012 · PowerShell 5.1 下中文根目录被当作乱码路径](test-runs/RUN-001/defects.md#bug-012) | High | Windows Hooks | FIXED | RUN-001 | 云端修复见下方记录（待 Windows 回归） |
+| [BUG-013 · Claude Code 未执行安装生成的 SessionStart](test-runs/RUN-001/defects.md#bug-013) | High | Claude Code Hooks | FIXED | RUN-001 | 云端修复见下方记录（待 Windows 回归） |
+| [BUG-014 · Codex 未发现安装生成的三个 Hooks](test-runs/RUN-001/defects.md#bug-014) | High | Codex Hooks | FIXED | RUN-001 | 云端修复见下方记录（待 Windows 回归） |
+| [BUG-015 · Codex 安装忽略显式 CODEX_HOME](test-runs/RUN-001/defects.md#bug-015) | Medium | Codex 配置定位 | FIXED | RUN-001 | 云端修复见下方记录（待 Windows 回归） |
+| [BUG-016 · 强制结束写入进程后下一次写入未清理遗留临时文件](test-runs/RUN-001/defects.md#bug-016) | Low | Memory / Windows | FIXED | RUN-001 | 云端修复见下方记录（待 Windows 回归） |
+| [BUG-017 · 临时文件被 Windows 句柄占用时，更新失败并删除原记忆](test-runs/RUN-001/defects.md#bug-017) | High | Memory / Windows | FIXED | RUN-001 | 云端修复见下方记录（待 Windows 回归） |
+
+## RUN-001 云端修复记录（Arena，待 Windows 本地回归）
+
+- **环境** Arena Linux 沙箱，Node.js v22.22.3，npm 10.9.8。Windows 专属项（BUG-001/009/012/013/014/015/016/017 及真实客户端发现）为“云端环境验证通过，Windows 本地回归待验证”。
+- **实际执行** `npm ci`（成功，安装 7 个包）→ `npm run build`（成功）→ `npm test`（154 项全部通过：132 项原有测试，其中 4 项按新正确协议形状同步更新断言，另新增 22 项回归测试）→ 逐项 CLI 手工冒烟（list/search、task、handoff、lock、MCP stdio、install/install-hooks 含显式 `CODEX_HOME` 与重跑幂等、`npm run clean`）。
+- **修复代码提交 SHA / PR**：见本 PR 的提交列表与 PR 描述（台账回填于代码提交之后）。
+
+<a name="fix-bug-001"></a>
+
+### BUG-001 — Windows 默认 cmd 下 npm clean 无法执行（FIXED）
+
+- **根因** `package.json` 的 `clean` 使用 POSIX `rm -rf`，Windows 默认 cmd 无此命令。
+- **修复** 新增跨平台 `scripts/clean.mjs`（Node `fs.rmSync`，幂等），`clean` 改为 `node scripts/clean.mjs`（`prepublishOnly` 经 `npm run clean` 连带修复）。
+- **修改文件** `package.json`、`scripts/clean.mjs`。
+- **新增测试** `cli.test.ts` BUG-001：断言脚本非 `rm -rf`、对临时目录真实删除且重跑成功。
+- **未验证风险** Windows 默认 cmd 下 `npm run clean` 的真实回归（原 A06）待本地执行。
+
+<a name="fix-bug-002"></a>
+
+### BUG-002 — 记忆全损坏时 CLI 将解析错误显示为空结果（FIXED）
+
+- **根因** `list` 在无结果/JSON 时提前返回，`search` 无诊断分支，读层已保存的 `lastErrors` 未输出。
+- **修复** `index.ts` 新增 `reportStoreErrors()`，在 list/search 的文本与 JSON、空与非空全部路径上将每文件错误写 stderr（stdout 格式与退出码不变）。
+- **修改文件** `src/index.ts`。
+- **新增测试** `cli.test.ts` BUG-002：四种模式均断言 stdout 格式不变、stderr 含 `broken.md`，且原文件字节不变。
+- **未验证风险** 无（纯 CLI 输出路径，平台无关）；仍需本地按 B05 回归确认。
+
+<a name="fix-bug-003"></a>
+
+### BUG-003 — Task 接受带无效后缀的进度输入（FIXED）
+
+- **根因** Commander 回调使用 `parseFloat`，只取数字前缀。
+- **修复** 严格正则全量匹配后才转 `Number`，否则抛 `InvalidOptionArgumentError`（退出非零、不写入）；0..1 范围校验仍在 `TaskManager`。
+- **修改文件** `src/index.ts`。
+- **新增测试** `cli.test.ts` BUG-003：`0.5oops` 被拒且进度保持 0；`0`/`0.5`/`1` 正常。
+- **未验证风险** 无。
+
+<a name="fix-bug-004"></a>
+
+### BUG-004 — Task 通过 update 取消后保留领取人（FIXED）
+
+- **根因** 通用 `update` 只写状态，独立 `cancel`/`fail` 才清 `owner`/`claimTime`。
+- **修复** `update` 置 `cancelled`（及同根因的 `failed`）时同步清领取字段，与专用路径一致。
+- **修改文件** `src/tasks/manager.ts`。
+- **新增测试** `tasks.test.ts` 2 项：update 取消/失败后 `owner=null`、`claimTime` 清空、owner 过滤排除、不可重领。
+- **未验证风险** 无。
+
+<a name="fix-bug-005"></a>
+
+### BUG-005 — Handoff 更新状态时覆盖 frontmatter 损坏的当前快照（FIXED）
+
+- **根因** frontmatter 闭合缺失时解析器把整文件降级为普通 Markdown 并生成默认记录，`update` 遂覆盖原文件；`readLocked` 吞掉一切错误。
+- **修复** 开头 `---` 无闭合、或 frontmatter 行不可解析时抛带文件名的“Malformed handoff snapshot”错误；`readLocked` 不再吞错（缺失文件仍返回 undefined），故 read 给出诊断、update/acquire 拒绝且不改字节。
+- **修改文件** `src/handoffs/manager.ts`。
+- **新增测试** `handoffs.test.ts` BUG-005：损坏夹具 read/update 均抛错且文件字节不变。
+- **未验证风险** 手写多行 YAML frontmatter 值会被判损坏（生成器仅写单行字段，此为有意收紧以防静默丢数据）。
+
+<a name="fix-bug-006"></a>
+
+### BUG-006 — Handoff 对合法 Markdown 叙述静默截断二级标题以下的内容（FIXED）
+
+- **根因** `parseSections` 遇任意 `##` 即关当前章节，未登记标题后内容被丢弃。
+- **修复** 仅五个已知契约标题作为章节边界；其余 `##` 行原样保留在当前章节缓冲中往返。
+- **修改文件** `src/handoffs/manager.ts`。
+- **新增测试** `handoffs.test.ts` BUG-006：含 `## 风险记录` 的叙述 create/read/status-only update 全程完整。
+- **未验证风险** 叙述内行首恰为五个已知标题之一仍会分节（文件格式固有歧义），不在本缺陷范围。
+
+<a name="fix-bug-007"></a>
+
+### BUG-007 — Handoff 空清单变为含人类占位符的业务数据（FIXED）
+
+- **根因** 空清单渲染为 `- （暂无）`，读取把占位项当真实条目（`（未填写）` 同理）。
+- **修复** 人类可读渲染保留占位符；解析时过滤 `（暂无）`/`(暂无)` 项、空状态归 `''`，故 API/JSON 往返为 `[]`，且兼容已写出的旧文件。
+- **修改文件** `src/handoffs/manager.ts`。
+- **新增测试** `handoffs.test.ts` BUG-007：新建与状态更新后 current/history 四项均为 `[]`。
+- **未验证风险** 字面项 `（暂无）` 本身成为保留占位符（取舍见代码注释）。
+
+<a name="fix-bug-008"></a>
+
+### BUG-008 — 不同所有者可同时获得同一目标的活动锁（FIXED）
+
+- **根因** `acquire` 在跨进程锁内直接建新锁文件，未做任何冲突检查。
+- **修复** 在同一跨进程临界区先按 `lockConflictsWith`（含 BUG-009 规范化）查活动冲突锁，有则拒绝并报持有者；过期锁不阻挡（E02 路径不变），锁描述由“exclusive”得到真实保证。
+- **修改文件** `src/locks/manager.ts`、`README.md`、`README.zh.md`。
+- **新增测试** `locks.test.ts` 顺序双持有者/同持有者拒绝、过期后可重获；`cli.test.ts` 双进程并发恰一胜一负。
+- **未验证风险** 目录锁与子路径文件锁的跨 scope 包含关系沿用既有 `conflictCheck` 语义，未在本缺陷外扩范围。
+
+<a name="fix-bug-009"></a>
+
+### BUG-009 — Lock 查不到同一 Windows 文件的大小写或分隔符变体（FIXED）
+
+- **根因** 文件冲突为原始字符串精确比较。
+- **修复** `normalizeLockPathTarget`：统一分隔符/`./`/尾斜杠，Windows 平台大小写折叠；管理器另以 `dev`+`ino` 判断两拼法是否同一既存文件（跨平台）。Memory id 保持精确匹配。
+- **修改文件** `src/locks/types.ts`、`src/locks/manager.ts`、`src/lib.ts`（导出新增规范化函数）。
+- **新增测试** `locks.test.ts`：反斜杠与 `./x//y` 变体冲突并阻挡 acquire；大小写变体在 win32 断言（Linux 以“不存在该拼写即不同文件”为准，故守卫）。
+- **未验证风险** Windows 上 E05 三种拼法（大小写/反斜杠）返回同一锁 ID 待本地回归。
+
+<a name="fix-bug-010"></a>
+
+### BUG-010 — MCP 接受 jsonrpc 版本无效的请求（FIXED）
+
+- **根因** 分派前未校验 `jsonrpc` 字段，`ping` 等被直接处理。
+- **修复** 非 `"2.0"` 的请求（有 id）回 `-32600 Invalid Request`；无 id 通知仍不回复；后续合法消息不受影响。
+- **修改文件** `src/server.ts`。
+- **新增测试** `server.test.ts` BUG-010：`1.0` 与缺失字段均 -32600、合法 ping 仍成功、通知无回复。
+- **未验证风险** 无（真实客户端发送 2.0）。
+
+<a name="fix-bug-011"></a>
+
+### BUG-011 — install-hooks 重跑改写脚本（FIXED）
+
+- **根因** `writeHookScripts` 无条件 `atomicWriteFile`，未做内容比较（客户端配置侧有）。
+- **修复** 内容相同则完全跳过写入与 chmod（mtime 不动）；内容不同仍正常更新。
+- **修改文件** `src/config.ts`。
+- **新增测试** `hooks-install.test.ts` 扩展幂等用例：重跑后三脚本 mtime 不变、配置 `unchanged`。
+- **未验证风险** Windows 上 G04 场景（跨时间戳精度等待后比较 mtime）待本地回归。
+
+<a name="fix-bug-012"></a>
+
+### BUG-012 — PowerShell 5.1 下中文根目录被当作乱码路径（FIXED）
+
+- **根因** 生成的 `.ps1` 无 BOM，PowerShell 5.1 按 ANSI 解码，非 ASCII 路径乱码。
+- **修复** `renderPs1` 前缀 UTF-8 BOM（EF BB BF）；`.sh` 不加。
+- **修改文件** `src/hooks/scripts.ts`。
+- **新增测试** `hooks-install.test.ts` BUG-012：ps1 首字节为 BOM 且内嵌真实中文路径、sh 无 BOM。
+- **未验证风险** 云端仅验证字节；PowerShell 5.1 真实执行中文空格路径（G06）待本地回归。
+
+<a name="fix-bug-013"></a>
+
+### BUG-013 — Claude Code 未执行安装生成的 SessionStart（FIXED）
+
+- **根因** 安装器把 `{type, command}` 扁平对象放入事件数组，Claude Code 只执行嵌套 `{matcher, hooks:[...]}` 项（对照夹具已证实）。
+- **修复** 接线改写嵌套形状（`matcher: ""`）；重跑时从嵌套/扁平两形状中剔除自有命令、保留用户既有项（含嵌套 matcher 项）。
+- **修改文件** `src/config.ts`；同步更新 `src/test/hooks-install.test.ts` 中两处按扁平形状书写的断言为嵌套形状断言（加强而非放宽）。
+- **新增测试** 嵌套结构与用户项保留、重跑不重复。
+- **未验证风险** 真实 Claude Code `SessionStart`/`PreCompact`/`Stop` 执行（G08、G13 前置）待本地回归。
+
+<a name="fix-bug-014"></a>
+
+### BUG-014 — Codex 未发现安装生成的三个 Hooks（FIXED）
+
+- **根因** 安装器写 `config.toml` 的 `[hooks.<kebab>]` 表，该版 Codex 不从此发现 hooks（对照 `hooks.json` 可枚举三事件）。
+- **修复** 改写 `codexHome()/hooks.json`：`SessionStart`/`PreCompact`/`SessionEnd` 三键的嵌套 `{hooks:[{type,command}]}` 项；保留用户既有 hooks.json 项；同时从 `config.toml` 剥离旧 `[hooks.*]` 遗留块（MCP 块保留），两文件要么同成功要么回滚。
+- **修改文件** `src/config.ts`、`src/index.ts`（`--print` 路径）、`src/hooks/types.ts`、`src/skills/spec.ts`、`README.md`、`README.zh.md`。
+- **新增测试** `hooks-install.test.ts` BUG-014/015：hooks.json 三事件、用户项保留、遗留 TOML 块剥离、重跑无重复。
+- **未验证风险** 真实 Codex `hooks/list` 枚举与信任流程（G10）待本地回归。
+
+<a name="fix-bug-015"></a>
+
+### BUG-015 — Codex 安装忽略显式 CODEX_HOME（FIXED）
+
+- **根因** `codexHome()` 只取 HOME/homedir 且调用方再拼 `.codex`，从未读 `CODEX_HOME`。
+- **修复** `codexHome()` 改为返回 `.codex` 目录本身：`CODEX_HOME` 优先且原样使用，否则 `$HOME/.codex`；`config.toml`、`hooks.json` 与 `--print` 全部经此定位。
+- **修改文件** `src/config.ts`、`src/index.ts`。
+- **新增测试** `config.test.ts` BUG-015（环境变量优先级与不重复拼 `.codex`）；`hooks-install.test.ts` 断言显式 `CODEX_HOME` 下写入、`HOME/.codex` 未被创建。
+- **未验证风险** 真实 `codex mcp get memory --json` 在显式目录下成功（G11）待本地回归。
+
+<a name="fix-bug-016"></a>
+
+### BUG-016 — 强制结束写入进程后下一次写入未清理遗留临时文件（FIXED）
+
+- **根因** 进程被杀后无人执行异常清理；死锁被夺取，但遗留 `.tmp` 无人清扫。
+- **修复** 成功获取 store 锁后（互斥确立时）扫描锁目录，删除满足原子写命名模式且 pid 已死的 `.tmp`/`.bak` 遗留文件；活 pid（含自身在途写入）与不合命名者保留，不跟随符号链接。
+- **修改文件** `src/file-utils.ts`、`src/lib.ts`（导出 `cleanupStaleTempFiles`）。
+- **新增测试** `file-utils.test.ts` BUG-016（单元、嵌套目录、活/死 pid、无关文件）及 `store.test.ts` 集成场景（update 成功、死遗留被清、活临时保留、内容正确）。
+- **未验证风险** Windows 上“杀进程→下次写入”真实时点（H04）待本地回归；pid 被复用的极端情形采取保守保留。
+
+<a name="fix-bug-017"></a>
+
+### BUG-017 — 临时文件被 Windows 句柄占用时，更新失败并删除原记忆（FIXED）
+
+- **根因** rename 失败后无条件删除目标再重试；临时文件仍被占用时第二次失败，原文件已丢失。
+- **修复** 数据保全式回退：先把目标 rename 到备份，成功才删备份；重试失败则把备份恢复回原路径再抛错；备份移动本身失败则原样保留并抛首次错误。被占用的临时文件仍留待 BUG-016 的死 pid 清扫。
+- **修改文件** `src/file-utils.ts`。
+- **新增测试** `file-utils.test.ts` BUG-017：子进程 fixture 令 tmp→目标的 rename 恒 EBUSY 时原字节完好、瞬时失败时正常替换且无残留。
+- **未验证风险** 真实 FileShare.Read 句柄（H05）与目标被占用对照（H03）待 Windows 本地回归。

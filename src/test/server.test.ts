@@ -310,3 +310,29 @@ test('memory_create warns on thin content but succeeds', () => {
     assert.match(r.content[0].text, /thin/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('BUG-010: invalid jsonrpc version is rejected with -32600; valid messages still work', () => {
+  const { dir, server } = fresh();
+  try {
+    const bad = server.handle({ jsonrpc: '1.0', id: 1, method: 'ping' });
+    assert.ok(bad && 'error' in bad);
+    assert.equal((bad as { error: { code: number } }).error.code, -32600);
+    assert.equal((bad as { id: unknown }).id, 1);
+
+    const missing = server.handle({ id: 7, method: 'ping' });
+    assert.ok(missing && 'error' in missing);
+    assert.equal((missing as { error: { code: number } }).error.code, -32600);
+
+    // Subsequent well-formed request still succeeds.
+    const good = server.handle({ jsonrpc: '2.0', id: 2, method: 'ping' });
+    assert.ok(good && 'result' in good);
+
+    // handleLine surfaces the same rejection in the transport encoding.
+    const line = server.handleLine('{"jsonrpc":"1.0","id":1,"method":"ping"}');
+    assert.ok(line);
+    assert.equal(JSON.parse(line).error.code, -32600);
+
+    // Valid notifications still get no reply.
+    assert.equal(server.handle({ jsonrpc: '2.0', method: 'notifications/initialized' }), undefined);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

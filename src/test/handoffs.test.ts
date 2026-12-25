@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AgentmemoryStore } from '../agentmemory/index.js';
@@ -133,5 +133,61 @@ test('clear removes current but keeps history', () => {
     assert.equal(store.handoffs.clear(), true);
     assert.equal(store.handoffs.clear(), false);
     assert.equal(store.handoffs.read(), undefined);
+  } finally { cleanup(dir); }
+});
+
+test('BUG-007: empty lists round-trip as [] in current and history (placeholder is not data)', () => {
+  const { store, dir } = fresh();
+  try {
+    store.handoffs.create({ agent: 'codex', currentState: 'No list values supplied' });
+    const h = store.handoffs.read();
+    assert.ok(h);
+    assert.deepEqual(h.sections.completed, []);
+    assert.deepEqual(h.sections.open, []);
+    assert.deepEqual(h.sections.files, []);
+    assert.deepEqual(h.sections.next, []);
+    const history = store.handoffs.history(10);
+    assert.equal(history.length, 1);
+    assert.deepEqual(history[0].sections.completed, []);
+    assert.deepEqual(history[0].sections.next, []);
+    // And after a status-only update, still [].
+    store.handoffs.update({ status: 'paused' });
+    const after = store.handoffs.read();
+    assert.ok(after);
+    assert.deepEqual(after.sections.files, []);
+    assert.equal(after.status, 'paused');
+  } finally { cleanup(dir); }
+});
+
+test('BUG-006: unknown ## headings inside currentState narrative are preserved verbatim', () => {
+  const { store, dir } = fresh();
+  try {
+    const state = '第一段内容\n\n## 风险记录\n\n需要保持此段';
+    store.handoffs.create({ agent: 'codex', currentState: state });
+    const h = store.handoffs.read();
+    assert.ok(h);
+    assert.equal(h.sections.currentState, state);
+    // A status-only update must not truncate the narrative either.
+    store.handoffs.update({ status: 'paused' });
+    const after = store.handoffs.read();
+    assert.ok(after);
+    assert.equal(after.sections.currentState, state);
+    assert.equal(after.status, 'paused');
+    // History snapshot carries it too.
+    const history = store.handoffs.history(10);
+    assert.equal(history[0].sections.currentState, state);
+  } finally { cleanup(dir); }
+});
+
+test('BUG-005: malformed frontmatter snapshot is diagnosed; update refuses and preserves bytes', () => {
+  const { store, dir } = fresh();
+  try {
+    store.handoffs.create({ agent: 'codex', currentState: 'original session state' });
+    const currentFile = join(dir, '.agentmemory', 'handoffs', 'current.md');
+    const corrupt = '---\nagent: codex\nstatus: in-progress\n\noriginal session state without closing fence\n';
+    writeFileSync(currentFile, corrupt);
+    assert.throws(() => store.handoffs.read(), /Malformed handoff snapshot/);
+    assert.throws(() => store.handoffs.update({ status: 'paused' }), /Malformed handoff snapshot/);
+    assert.equal(readFileSync(currentFile, 'utf8'), corrupt); // bytes untouched
   } finally { cleanup(dir); }
 });

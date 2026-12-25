@@ -3,12 +3,17 @@ import { dirname, join } from 'node:path';
 import { homedir } from 'node:os';
 
 /**
- * Home directory for codex's config. Respects the HOME env override so tests
- * (and callers) can redirect codex config resolution — on Windows, Node's
- * homedir() ignores $HOME, so we prefer it explicitly.
+ * The Codex home directory itself (the ".codex" dir holding config.toml and
+ * hooks.json). An explicit CODEX_HOME already points at that directory and
+ * is used as-is; otherwise it is `$HOME/.codex`, preferring the HOME env
+ * override — on Windows, Node's homedir() ignores $HOME, so we check it
+ * explicitly (tests and callers rely on this redirection).
  */
 export function codexHome(): string {
-  return process.env.HOME || homedir();
+  const explicit = process.env.CODEX_HOME?.trim();
+  if (explicit) return explicit;
+  const home = process.env.HOME || homedir();
+  return join(home, '.codex');
 }
 import { pkgInfo } from './pkg.js';
 import { resolveAgentmemoryPaths } from './agentmemory/paths.js';
@@ -230,7 +235,7 @@ export function configPathFor(client: ClientId, projectDir: string): string {
     case 'copilot':
       return join(projectDir, '.vscode', 'mcp.json');
     case 'codex':
-      return join(codexHome(), '.codex', 'config.toml');
+      return join(codexHome(), 'config.toml');
   }
 }
 
@@ -335,6 +340,10 @@ export function writeHookScripts(options: {
   mkdirSync(hooksDir, { recursive: true });
   const scripts = buildHooksScripts(options);
   for (const s of scripts) {
+    // Idempotent: identical content is left completely untouched (no
+    // rewrite, so the mtime does not change on a re-run).
+    const existing = existsSync(s.path) ? readFileSync(s.path, 'utf8') : undefined;
+    if (existing === s.content) continue;
     atomicWriteFile(s.path, s.content);
     if (process.platform !== 'win32') {
       try {
@@ -349,6 +358,29 @@ export function writeHookScripts(options: {
 function isOurs(command: unknown, hooksDir: string): boolean {
   if (typeof command !== 'string') return false;
   return command.includes(hooksDir) || command.includes('agentmemory-share');
+}
+
+/**
+ * Drop our previously-installed hook commands from a client hook entry list,
+ * preserving every other entry. Entries come in two shapes: nested
+ * `{ matcher?, hooks: [{ type, command }, ...] }` (what Claude Code and
+ * Codex actually execute) and legacy flat `{ type, command }` objects.
+ * Nested entries keep their remaining sub-hooks; an entry left empty is
+ * dropped entirely.
+ */
+function stripOurHookEntries(entries: unknown[], hooksDir: string): unknown[] {
+  const out: unknown[] = [];
+  for (const entry of entries) {
+    const e = entry as Record<string, unknown> | null;
+    if (e && typeof e === 'object' && Array.isArray(e.hooks)) {
+      const kept = (e.hooks as Array<Record<string, unknown>>)
+        .filter((h) => !isOurs(h?.command, hooksDir));
+      if (kept.length) out.push({ ...e, hooks: kept });
+    } else if (!isOurs(e?.command, hooksDir)) {
+      out.push(entry);
+    }
+  }
+  return out;
 }
 
 const SETTINGS_FILE = '.claude/settings.json';
@@ -378,8 +410,10 @@ export function installClaudeHooks(projectDir: string, options: {
       const scriptPath = configureScriptPath(options.hooksDir, event, platform);
       const command = claudeHookCommand(scriptPath);
       const existing = (hooks[cfg.claude] as unknown[]) ?? [];
-      const entries = Array.isArray(existing) ? existing.filter((e) => !isOurs((e as any)?.command, options.hooksDir)) : [];
-      entries.push({ type: 'command', command });
+      const entries = Array.isArray(existing) ? stripOurHookEntries(existing, options.hooksDir) : [];
+      // Claude Code only executes the nested matcher/hooks shape; a flat
+      // { type, command } entry in the event array is silently ignored.
+      entries.push({ matcher: '', hooks: [{ type: 'command', command }] });
       hooks[cfg.claude] = entries;
     }
     config.hooks = hooks;
@@ -408,71 +442,138 @@ export function installClaudeHooks(projectDir: string, options: {
   }
 }
 
-/** Wire lifecycle hooks into Codex's ~/.codex/config.toml. */
+/**
+ * Codex event names in hooks.json. Note session-end maps to SessionEnd here
+ * (unlike Claude Code, where it is the "Stop" event).
+ */
+const CODEX_HOOK_EVENT_NAMES: Record<string, string> = {
+  'session-start': 'SessionStart',
+  'pre-compact': 'PreCompact',
+  'session-end': 'SessionEnd',
+};
+
+/**
+ * Wire lifecycle hooks into Codex's hooks.json (in codexHome(), honouring
+ * CODEX_HOME). Current Codex discovers hooks from hooks.json's nested
+ * { hooks: [{ type, command }] } entries — the [hooks.<name>] tables this
+ * installer used to write into config.toml are ignored, so they are no
+ * longer written and any legacy ones are stripped from config.toml.
+ * Existing user hooks in hooks.json are preserved.
+ */
 export function installCodexHooks(_projectDir: string, options: {
   storeRoot: string;
   hooksDir: string;
   command: string[];
 }): HookInstallResult {
-  const file = join(codexHome(), '.codex', 'config.toml');
-  const original = existsSync(file) ? readFileSync(file, 'utf8') : undefined;
-  const existed = original !== undefined;
+  const file = join(codexHome(), 'hooks.json');
+  const configFile = join(codexHome(), 'config.toml');
+  const hooksOriginal = existsSync(file) ? readFileSync(file, 'utf8') : undefined;
+  const configOriginal = existsSync(configFile) ? readFileSync(configFile, 'utf8') : undefined;
+  const hooksExisted = hooksOriginal !== undefined;
+  let hooksBackup: string | undefined;
+  let configBackup: string | undefined;
 
   try {
+    const config = hooksOriginal !== undefined ? (JSON.parse(hooksOriginal) as Record<string, any>) : {};
+    if (config === null || typeof config !== 'object' || Array.isArray(config)) {
+      throw new Error(`Existing ${file} is not a JSON object`);
+    }
+    const hooks = (config.hooks as Record<string, unknown>) ?? {};
+    if (hooks === null || typeof hooks !== 'object' || Array.isArray(hooks)) {
+      throw new Error(`Existing ${file} has a non-object "hooks" section`);
+    }
+
     const platform = hookPlatform();
-    const lines: string[] = [];
+    const ours: Array<{ jsonName: string; command: string }> = [];
     for (const [event, cfg] of Object.entries(HOOK_EVENT_TO_CONFIG)) {
+      const jsonName = CODEX_HOOK_EVENT_NAMES[event] ?? cfg.codex;
       const scriptPath = configureScriptPath(options.hooksDir, event, platform);
       const command = claudeHookCommand(scriptPath);
-      // Remove any existing [hooks.<name>] blocks we wrote.
-      lines.push(`[hooks.${cfg.codex}]`);
-      lines.push(`command = ${JSON.stringify(command)}`);
-      lines.push('');
-    }
-    const block = lines.join('\n').trimEnd() + '\n';
-
-    const originalLines = (original ?? '').split('\n');
-    const out: string[] = [];
-
-    // Strip stale hook blocks (ours and their sub-tables) from the original.
-    let i = 0;
-    const hookHeaders = new Set(Object.values(HOOK_EVENT_TO_CONFIG).map((c) => `[hooks.${c.codex}]`));
-    while (i < originalLines.length) {
-      const t = originalLines[i].trim();
-      if (hookHeaders.has(t)) {
-        // Skip until the next line starting with '[' or EOF.
-        i++;
-        while (i < originalLines.length && !originalLines[i].trim().startsWith('[')) i++;
-        continue;
+      const existing = hooks[jsonName];
+      if (existing !== undefined && !Array.isArray(existing)) {
+        throw new Error(`Existing ${file} has a non-array "hooks.${jsonName}" section`);
       }
-      out.push(originalLines[i]);
-      i++;
+      const entries = stripOurHookEntries((existing as unknown[]) ?? [], options.hooksDir);
+      entries.push({ hooks: [{ type: 'command', command }] });
+      hooks[jsonName] = entries;
+      ours.push({ jsonName, command });
     }
-    // Trim trailing blank lines, then append our blocks.
-    while (out.length && !out[out.length - 1].trim()) out.pop();
-    const before = out.join('\n');
-    const next = `${before ? before + '\n\n' : ''}${block.trimEnd()}`;
-    const finalContent = next.endsWith('\n') ? next : next + '\n';
-    if (normalizeNewlines(finalContent) === normalizeNewlines(original ?? '')) {
+    config.hooks = hooks;
+
+    const nextHooks = `${JSON.stringify(config, null, 2)}\n`;
+    const hooksChanged =
+      hooksOriginal === undefined || normalizeNewlines(nextHooks) !== normalizeNewlines(hooksOriginal);
+
+    // Strip legacy [hooks.<name>] blocks we used to write into config.toml.
+    let configNext: string | undefined;
+    let configChanged = false;
+    if (configOriginal !== undefined) {
+      const hookHeaders = new Set(Object.values(HOOK_EVENT_TO_CONFIG).map((c) => `[hooks.${c.codex}]`));
+      const originalLines = configOriginal.split('\n');
+      const out: string[] = [];
+      let strippedAny = false;
+      let i = 0;
+      while (i < originalLines.length) {
+        const t = originalLines[i].trim();
+        if (hookHeaders.has(t)) {
+          strippedAny = true;
+          i++;
+          while (i < originalLines.length && !originalLines[i].trim().startsWith('[')) i++;
+          continue;
+        }
+        out.push(originalLines[i]);
+        i++;
+      }
+      if (strippedAny) {
+        while (out.length && !out[out.length - 1].trim()) out.pop();
+        const kept = out.join('\n').trimEnd();
+        configNext = kept ? kept + '\n' : '';
+        configChanged = true;
+      }
+    }
+
+    if (!hooksChanged && !configChanged) {
       return { client: 'codex', file, action: 'unchanged' };
     }
 
-    const backupFilePath = backupFile(file);
+    hooksBackup = hooksChanged ? backupFile(file) : undefined;
+    configBackup = configChanged ? backupFile(configFile) : undefined;
     mkdirSync(dirname(file), { recursive: true });
 
-    atomicWriteFile(file, finalContent);
+    if (hooksChanged) writeJsonAtomic(file, config);
+    if (configChanged && configNext !== undefined) atomicWriteFile(configFile, configNext);
 
-    const verify = readFileSync(file, 'utf8');
-    for (const [, cfg] of Object.entries(HOOK_EVENT_TO_CONFIG)) {
-      if (!verify.includes(`[hooks.${cfg.codex}]`)) throw new Error(`Failed to verify the written ${file}`);
+    // Verify hooks.json parses and carries our three commands (structurally:
+    // a raw substring check would miss commands containing quotes, which
+    // JSON.stringify escapes).
+    const verify = JSON.parse(readFileSync(file, 'utf8')) as Record<string, any>;
+    const writtenCommands = new Set<string>();
+    const collectCommands = (value: unknown): void => {
+      if (Array.isArray(value)) {
+        for (const v of value) collectCommands(v);
+      } else if (value && typeof value === 'object') {
+        const rec = value as Record<string, unknown>;
+        if (typeof rec.command === 'string') writtenCommands.add(rec.command);
+        for (const v of Object.values(rec)) collectCommands(v);
+      }
+    };
+    collectCommands(verify?.hooks ?? null);
+    for (const { command } of ours) {
+      if (!writtenCommands.has(command)) {
+        throw new Error(`Failed to verify the written ${file}`);
+      }
     }
 
-    const action = !existed ? 'created' : 'updated';
-    return { client: 'codex', file, action, backupFile: backupFilePath };
+    const action = !hooksExisted && !configChanged ? 'created' : 'updated';
+    return { client: 'codex', file, action, backupFile: hooksBackup ?? configBackup };
   } catch (err) {
     try {
-      if (original !== undefined) atomicWriteFile(file, original);
+      if (hooksOriginal !== undefined) atomicWriteFile(file, hooksOriginal);
       else rmSync(file, { force: true });
+    } catch { /* ignore */ }
+    try {
+      if (configOriginal !== undefined) atomicWriteFile(configFile, configOriginal);
+      else rmSync(configFile, { force: true });
     } catch { /* ignore */ }
     throw err;
   }

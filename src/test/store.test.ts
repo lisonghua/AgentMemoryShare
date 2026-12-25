@@ -203,3 +203,21 @@ writeFileSync(me === 'A' ? process.env.RACE_DONE_A : process.env.RACE_DONE_B, me
   assert.ok(store.get(idB), 'memory from B must exist');
   cleanup(dir);
 });
+
+test('BUG-016: next store write after a killed writer cleans its orphan temp, keeps live temps and content', () => {
+  const { store, dir } = freshStore();
+  try {
+    const mem = store.create({ title: 'Interrupt me', content: 'Original fixture body' });
+    const base = mem.file.split(/[\\/]/).pop();
+    const orphan = join(store.memoriesDir, `.${base}.999999.abcdef012345.tmp`);
+    const inFlight = join(store.memoriesDir, `.${base}.${process.pid}.abcdef012345.tmp`);
+    writeFileSync(orphan, 'partial write from killed process');
+    writeFileSync(inFlight, 'temp of a live writer');
+
+    const updated = store.update(mem.id, { content: 'Write after real child process exit.' });
+    assert.equal(updated.content, 'Write after real child process exit.');
+    assert.equal(store.get(mem.id)?.content, 'Write after real child process exit.');
+    assert.equal(existsSync(orphan), false); // dead writer's temp swept on lock acquisition
+    assert.equal(existsSync(inFlight), true); // live writer's temp preserved
+  } finally { cleanup(dir); }
+});

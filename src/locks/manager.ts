@@ -6,8 +6,8 @@
  * recorded in the lock; heartbeats and releases verify the owner so that one
  * agent never deletes another agent's lock.
  */
-import { mkdirSync, readFileSync, readdirSync, existsSync, rmSync, openSync, fsyncSync, closeSync, writeSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, readdirSync, existsSync, rmSync, openSync, fsyncSync, closeSync, writeSync, statSync } from 'node:fs';
+import { dirname, isAbsolute, join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { atomicWriteFile, acquireStoreLock } from '../file-utils.js';
 import {
@@ -99,9 +99,34 @@ export class LockManager {
   }
 
   /**
-   * Acquire a lock. Uses a unique id (random), so the file can never collide
-   * across agents; creation is atomic via 'wx' so two processes never write
-   * the same lock file.
+   * Two file/directory targets conflict when they are the same target under
+   * lockConflictsWith (separator/case normalization) or — on any platform —
+   * when both resolve to the same existing filesystem entry (dev+ino),
+   * e.g. a case-variant spelling on a case-insensitive filesystem.
+   * Call with the store lock held.
+   */
+  private conflictsLocked(scope: LockScope, target: string): LockRecord[] {
+    return this.listAll().filter((l) => {
+      if (isLockExpired(l) || l.scope !== scope) return false;
+      if (lockConflictsWith(l, scope, target)) return true;
+      if (scope === 'memory') return false;
+      const projectRoot = dirname(this.paths.root);
+      const resolveTarget = (t: string) => (isAbsolute(t) ? t : join(projectRoot, t));
+      try {
+        const a = statSync(resolveTarget(l.target));
+        const b = statSync(resolveTarget(target));
+        return a.dev === b.dev && a.ino !== 0 && a.ino === b.ino;
+      } catch {
+        return false;
+      }
+    });
+  }
+
+  /**
+   * Acquire a lock. Locks are exclusive: inside the cross-process store lock
+   * (which serializes check-and-create across agents/processes) an active
+   * conflicting lock rejects the acquire. Uses a unique id (random), so the
+   * lock file itself can never collide; creation is atomic via 'wx'.
    */
   acquire(input: AcquireLockInput): LockRecord {
     const scope = input.scope;
@@ -124,6 +149,14 @@ export class LockManager {
       throw new Error(`metadata exceeds ${MAX_LOCK_METADATA_BYTES} bytes`);
     }
     return this.withLock(() => {
+      const conflicts = this.conflictsLocked(scope, target);
+      if (conflicts.length > 0) {
+        const held = conflicts[0];
+        throw new Error(
+          `Lock conflict: ${scope} target "${target}" is already locked by ${held.owner} ` +
+            `(lock ${held.id}, since ${held.acquiredAt})`,
+        );
+      }
       const now = new Date().toISOString();
       const record: LockRecord = {
         id: this.newId(),
@@ -203,8 +236,6 @@ export class LockManager {
     if (!LOCK_SCOPES.includes(scope)) throw new Error(`scope must be one of ${LOCK_SCOPES.join(', ')}`);
     const t = target?.trim();
     if (!t) throw new Error('target is required');
-    return this.withLock(() =>
-      this.listAll().filter((l) => !isLockExpired(l) && lockConflictsWith(l, scope, t)),
-    );
+    return this.withLock(() => this.conflictsLocked(scope, t));
   }
 }

@@ -69,7 +69,7 @@ use the MCP tools.
 | Claude Code | SessionStart | \`${hooksDir}/session-start.sh\` |
 | Claude Code | PreCompact | \`${hooksDir}/pre-compact.sh\` |
 | Claude Code | Stop | \`${hooksDir}/session-end.sh\` |
-| Codex | session-start / pre-compact / session-end | same scripts (via \`.codex/config.toml\`) |
+| Codex | SessionStart / PreCompact / SessionEnd | same scripts (via \`hooks.json\` in the Codex home directory) |
 
 Hooks are best-effort: they write \`state-log.jsonl\` and the handoff
 snapshot, then print a short confirmation. Failures are logged to stderr,

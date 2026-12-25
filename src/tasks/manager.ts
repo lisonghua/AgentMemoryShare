@@ -217,6 +217,13 @@ export class TaskManager {
       const now = new Date().toISOString();
       if (patch.status !== undefined) {
         task.status = patch.status;
+        // Terminal transitions clear the claim, exactly like the dedicated
+        // cancel()/fail() paths — a task cancelled (or failed) through the
+        // generic update must not keep (or resurrect) its previous owner.
+        if (patch.status === 'cancelled' || patch.status === 'failed') {
+          task.owner = null;
+          task.claimTime = undefined;
+        }
         this.pushHistory(task, `status:${patch.status}`, task.owner ?? undefined);
       }
       if (patch.progress !== undefined) task.progress = patch.progress;

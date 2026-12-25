@@ -20,10 +20,20 @@ import {
 import type { AgentmemoryPaths } from '../agentmemory/paths.js';
 
 const FRONTMATTER_BLOCK = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/;
+const FRONTMATTER_OPEN = /^---[ \t]*(?:\r?\n|$)/;
 
 function splitFrontmatter(markdown: string): { frontmatter: string | null; body: string } {
-  const m = markdown.match(FRONTMATTER_BLOCK);
-  if (!m) return { frontmatter: null, body: markdown };
+  const text = markdown.startsWith('\uFEFF') ? markdown.slice(1) : markdown;
+  const m = text.match(FRONTMATTER_BLOCK);
+  if (!m) {
+    // A document that opens a frontmatter fence but never closes it is
+    // corrupt, not plain markdown: callers must not silently downgrade it
+    // to defaults and then overwrite the original on update.
+    if (FRONTMATTER_OPEN.test(text)) {
+      throw new Error('malformed frontmatter: opening "---" has no closing fence');
+    }
+    return { frontmatter: null, body: text };
+  }
   return { frontmatter: m[1], body: m[2] };
 }
 
@@ -33,7 +43,7 @@ function parseFrontmatterFields(text: string): Record<string, unknown> {
     const line = rawLine.trim();
     if (!line || line.startsWith('#')) continue;
     const m = line.match(/^([A-Za-z_][\w-]*)\s*:\s*(.*)$/);
-    if (!m) continue;
+    if (!m) throw new Error(`malformed frontmatter line: ${line}`);
     const key = m[1];
     let value: unknown = m[2].trim();
     // Inline arrays like [a, b]
@@ -71,7 +81,9 @@ function parseSections(body: string): HandoffSections {
     if (!currentKey) return;
     const joined = currentBuffer.join('\n').trim();
     if (currentKey === 'currentState') {
-      sections.currentState = joined;
+      // '（未填写）' is the human-readable placeholder for an empty state,
+      // not narrative content — round-trip it back to ''.
+      sections.currentState = joined === '（未填写）' ? '' : joined;
     } else {
       sections[currentKey] = parseListItems(joined);
     }
@@ -82,11 +94,19 @@ function parseSections(body: string): HandoffSections {
     const line = rawLine.trimEnd();
     const heading = line.match(/^##\s+(.+)$/);
     if (heading) {
-      flush();
       const title = heading[1].trim();
       const key = HANDOFF_SECTION_ALIASES[title];
-      currentKey = key ?? null;
-      currentBuffer = [];
+      if (key) {
+        flush();
+        currentKey = key;
+        currentBuffer = [];
+      } else if (currentKey) {
+        // Only the five known contract headings start a new section. Any
+        // other `##` heading is part of the current section's narrative
+        // (e.g. a "## 风险记录" block inside currentState) and must be
+        // preserved verbatim instead of silently truncating the section.
+        currentBuffer.push(line);
+      }
       continue;
     }
     if (currentKey) currentBuffer.push(line);
@@ -105,6 +125,9 @@ function parseListItems(text: string): string[] {
       return bullet ? [bullet[1].trim()] : [l];
     })
     .filter(Boolean)
+    // '（暂无）' is the human-readable placeholder fmtList renders for an
+    // empty list; it is not a real item and must round-trip back to [].
+    .filter((item) => item !== '（暂无）' && item !== '(暂无)')
     .slice(0, HANDOFF_MAX_SECTION_ITEMS);
 }
 
@@ -155,8 +178,15 @@ function serializeHandoff(record: HandoffRecord): string {
 }
 
 function parseHandoffMarkdown(markdown: string, file: string): HandoffRecord {
-  const { frontmatter, body } = splitFrontmatter(markdown);
-  const fm: Record<string, unknown> = frontmatter ? parseFrontmatterFields(frontmatter) : {};
+  let frontmatter: string | null;
+  let body: string;
+  let fm: Record<string, unknown>;
+  try {
+    ({ frontmatter, body } = splitFrontmatter(markdown));
+    fm = frontmatter ? parseFrontmatterFields(frontmatter) : {};
+  } catch (err) {
+    throw new Error(`Malformed handoff snapshot in ${file}: ${(err as Error).message}`);
+  }
   const sections = parseSections(body);
   const tasksRaw = fm.tasks;
   return {
@@ -319,12 +349,11 @@ export class HandoffManager {
 
   private readLocked(): HandoffRecord | undefined {
     if (!existsSync(this.paths.currentHandoffFile)) return undefined;
-    try {
-      const raw = readFileSync(this.paths.currentHandoffFile, 'utf8');
-      return parseHandoffMarkdown(raw, 'handoffs/current.md');
-    } catch {
-      return undefined;
-    }
+    // Deliberately no catch-all: a malformed snapshot must surface as an
+    // error instead of "no handoff", so read() diagnoses it and update() /
+    // acquire() refuse to overwrite (and silently discard) the original.
+    const raw = readFileSync(this.paths.currentHandoffFile, 'utf8');
+    return parseHandoffMarkdown(raw, 'handoffs/current.md');
   }
 
   private writeLocked(record: HandoffRecord): void {

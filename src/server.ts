@@ -823,6 +823,14 @@ export function createServer(store: MemoryStore, agentmemory?: AgentmemoryStore)
       return fail(null, INVALID_REQUEST, 'Invalid request');
     }
     const req = message as JsonRpcRequest;
+    // JSON-RPC 2.0 envelope: anything other than jsonrpc:"2.0" is an
+    // Invalid Request (-32600), not a dispatchable call. Notifications
+    // (no id) still get no reply, per the protocol.
+    if ((req as { jsonrpc?: unknown }).jsonrpc !== '2.0') {
+      if (req.id === undefined) return undefined;
+      const errId = typeof req.id === 'string' || typeof req.id === 'number' ? req.id : null;
+      return fail(errId, INVALID_REQUEST, 'Invalid Request');
+    }
     const isNotification = req.id === undefined;
     // Notifications (notifications/initialized, notifications/cancelled, …) and
     // client responses need no reply.

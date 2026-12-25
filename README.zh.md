@@ -75,7 +75,7 @@ agentmemory install
 agentmemory install-hooks        # 写入 .agentmemory/hooks/* + 接回 Codex/Claude Code
 ```
 
-这会创建 `session-start` / `pre-compact` / `session-end` 的 sh/ps1 脚本，并接入 `.claude/settings.json`（Claude Code）和 `~/.codex/config.toml`（Codex）。脚本是 best-effort：它们记录到 `.agentmemory/hooks/state-log.jsonl`，在会话结束或上下文压缩前保存交接快照。已有的客户端钩子和配置会被保留；只替换我们安装的钩子。幂等重跑不改动任何文件。
+这会创建 `session-start` / `pre-compact` / `session-end` 的 sh/ps1 脚本，并接入 `.claude/settings.json`（Claude Code）和 `~/.codex/hooks.json`（Codex；设置了 `CODEX_HOME` 时遵循该目录）。脚本是 best-effort：它们记录到 `.agentmemory/hooks/state-log.jsonl`，在会话结束或上下文压缩前保存交接快照。已有的客户端钩子和配置会被保留；只替换我们安装的钩子。幂等重跑不改动任何文件。
 
 ## 任务 / 交接 / 锁
 
@@ -99,7 +99,7 @@ agentmemory lock release <id> -a codex
 agentmemory lock sweep                     # 删除 stale 锁（ttl 过期）
 ```
 
-锁在 TTL 后过期（默认 300000ms）；`lock release` 和 `lock heartbeat` 都会验证 owner，因此一个 Agent 永远无法删除另一个 Agent 的锁。
+锁在 TTL 后过期（默认 300000ms）；`lock release` 和 `lock heartbeat` 都会验证 owner，因此一个 Agent 永远无法删除另一个 Agent 的锁。锁是互斥的：目标已有活动锁时获取会返回冲突错误（过期锁不再阻止获取）。
 
 ## Skills
 
