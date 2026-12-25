@@ -1,0 +1,13 @@
+{
+  "command": "node D:/tmp/agentmemoryshare-REG-001/verify-deliverables.mjs",
+  "checkedAt": "2026-12-25T03:12:15.766Z",
+  "exit": 0,
+  "secretAndPrivacyFindings": [],
+  "filesScanned": 43,
+  "parsedJsonAndJsonlFiles": 24,
+  "checkedMjsSyntax": 8,
+  "reportLocalLinksResolved": 50,
+  "originalBugsVerified": 17,
+  "newBugsOpen": 2,
+  "originalRunAndProductTrackedFilesModified": false
+}

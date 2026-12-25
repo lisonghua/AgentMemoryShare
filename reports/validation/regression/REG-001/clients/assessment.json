@@ -1,0 +1,29 @@
+{
+    "new_independent_bugs":  0,
+    "original_bugs":  [
+                          "BUG-011",
+                          "BUG-012",
+                          "BUG-013",
+                          "BUG-014",
+                          "BUG-015"
+                      ],
+    "actual_client_versions":  {
+                                   "powershell":  "5.1.19041.6456",
+                                   "claude":  "2.1.353",
+                                   "codex":  "0.180.0-alpha.5.1"
+                               },
+    "tested_commit":  "580996d3496afda7603d6c2f1ff97cb458dd83e1",
+    "supplemental_default":  {
+                                 "raw_isolated_trial":  "FAIL",
+                                 "normal_readonly_comparison":  "PASS",
+                                 "new_bug_registered":  false,
+                                 "normal_default_full_write":  "NOT_EXECUTED",
+                                 "normal_actual_source_matches_installer_preview":  true,
+                                 "diagnosis":  "CODEX_HOME unset plus artificial HOME/USERPROFILE override selects a path Codex does not use on Windows. Original SHA behaves identically."
+                             },
+    "status":  "PASS",
+    "related_scope":  {
+                          "G13":  "BLOCKED, isolated clients have no model session for automatic PreCompact and Stop/SessionEnd",
+                          "G12":  "PASS, actual Codex MCP enumerated 28 tools"
+                      }
+}

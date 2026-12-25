@@ -1,0 +1,23 @@
+{
+    "label":  "Codex default home config source diagnosis",
+    "command":  "\u003cCODEX\u003e app-server --stdio",
+    "requests":  [
+                     "initialize",
+                     "config/read includeLayers=true"
+                 ],
+    "started_utc":  "2026-12-25T03:05:17.978Z",
+    "ended_utc":  "2026-12-25T03:05:21.291Z",
+    "exit":  0,
+    "observations":  [
+                         {
+                             "product_installer_wrote_isolated_HOME":  true,
+                             "config_layer_source_files":  [
+                                                               "\u003cUSER\u003e\\.codex\\config.toml",
+                                                               "C:\\ProgramData\\OpenAI\\Codex\\config.toml"
+                                                           ],
+                             "note":  "Only source file locations retained. Config contents and property names omitted.",
+                             "isolated_HOME_ignored_by_Codex":  true,
+                             "isolated_USERPROFILE_ignored_by_Codex":  true
+                         }
+                     ]
+}

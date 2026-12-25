@@ -1,0 +1,20 @@
+✔ BUG-003: task update --progress rejects a numeric prefix with trailing junk; valid values still work (1716.6487ms)
+✔ BUG-008: two concurrent CLI lock acquires for one target produce exactly one winner (236.6718ms)
+✔ BUG-007: empty lists round-trip as [] in current and history (placeholder is not data) (152.2759ms)
+✔ BUG-006: unknown ## headings inside currentState narrative are preserved verbatim (173.974ms)
+✔ BUG-005: malformed frontmatter snapshot is diagnosed; update refuses and preserves bytes (98.2205ms)
+✔ BUG-008: second acquire of an actively locked target is rejected (any owner) (228.9177ms)
+✔ BUG-008: expired locks do not block re-acquire (96.4568ms)
+✔ BUG-009: backslash spelling of the same file conflicts and blocks acquire (79.026ms)
+✔ BUG-009: case-variant spelling conflicts on Windows; memory ids stay case-sensitive (69.9647ms)
+✔ BUG-010: invalid jsonrpc version is rejected with -32600; valid messages still work (13.8362ms)
+✔ BUG-004: update --status cancelled clears owner/claimTime like cancel() (215.6881ms)
+✔ BUG-004 (same root cause): update --status failed also clears the claim, like fail() (102.6626ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2123.9183
