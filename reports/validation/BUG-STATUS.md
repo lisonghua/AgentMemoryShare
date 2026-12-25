@@ -22,7 +22,7 @@
 | [BUG-016 · 强制结束写入进程后下一次写入未清理遗留临时文件](test-runs/RUN-001/defects.md#bug-016) | Low | Memory / Windows | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
 | [BUG-017 · 临时文件被 Windows 句柄占用时，更新失败并删除原记忆](test-runs/RUN-001/defects.md#bug-017) | High | Memory / Windows | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
 | [BUG-018 · 崩溃恢复时清理掉唯一原文备份](regression/REG-001.md#bug-018) | High | Memory / Windows | VERIFIED | REG-001 | 修复 `b3454c4dcd7c90a8678eec641f7a203853eb1a4e`，[REG-002](regression/REG-002.md)，测试 Commit `3a0a2c77857c7caa0a94b9c7df112af25aa52409` |
-| [BUG-019 · 显式交接正文与真实文件名被按占位符过滤](regression/REG-001.md#bug-019) | Medium | Handoff | OPEN | REG-001 | [REG-003](regression/REG-003.md)，`9052789cb1f68fc0e15411ea887524fb97b9e0ba` 上已有显式同名内容升级后丢失，关联 BUG-007，连续 FAIL 1 次 |
+| [BUG-019 · 显式交接正文与真实文件名被按占位符过滤](regression/REG-001.md#bug-019) | Medium | Handoff | FIXED | REG-001 | [REG-003](regression/REG-003.md) 重开（连续 FAIL 1 次）；修复提交 `c6280aaf3a2de3bebdd105d283758573c8106f37`，待 Windows 回归（REG-004） |
 
 ## REG-001 Windows 本地回归
 
@@ -261,3 +261,19 @@
 - **新增测试** `handoffs.test.ts`：REG-002 原始旧快照字节在 current/history 读为空、只读不改写、状态更新后仍为空且文件含 `formatVersion: 2`；旧文件占位项与真实项并存时不丢数据；新序列化单项显式 `（暂无）` 往返。既有 BUG-007（新空清单 `[]`）与 BUG-019（显式同名全程往返）用例保持通过。
 - **修复提交 / PR** `e1744802320d2cf7fe1be466599172a9995fadba`；[PR #4](https://github.com/lisonghua/AgentMemoryShare/pull/4)（`[Fix] RUN-001 validation issues`，目标 `main`；本台账回填提交在其后）。
 - **未验证风险** Windows 上 REG-003 需复测：旧 CLI（`4b61bb9`）创建空快照 → 新版读/history/状态更新仍为空；D05 新空清单；D06 显式同名内容（含正文）往返。由 `b3454c4` 新空白格式写入且未带标记的单项显式占位文件与旧空占位字节不可区分，按旧语义读空，此为无标记格式的固有边界（带标记新文件无此问题）。
+
+## REG-003 后续修复（Arena，BUG-019 待 Windows 回归）
+
+- **来源** [REG-003](regression/REG-003.md)：BUG-007 在 Windows 上 PASS 并更新为 VERIFIED（本台账上表历史行不变）；整体 FAIL 仅因 BUG-019 升级场景——由紧邻上一版 `3a0a2c7` 写出的显式同名内容（无格式标记的空白格式）升级后丢失，连续 FAIL 1 次。G13 仍 BLOCKED（缺少已登录模型会话），本轮未重测、状态不变。
+- **环境与实际执行** Arena Linux 沙箱，Node.js v22.22.3，npm 10.9.8。`npm ci` 成功 → `npm run build` 成功 → `npm test` **162 通过 / 0 失败**（160 项既有 + 2 项新增）；并以 CLI 按 REG-003 探针七场景云端复验（旧空快照、升级 SOLE/MIXED、新建 D05/D06、D01、旧格式部分填充）全部通过（云端环境验证通过，Windows 本地回归待验证）。
+
+<a name="fix-bug-019-reg003"></a>
+
+### BUG-019（REG-003 重开）— 上一版显式同名内容升级后丢失（FIXED，待 REG-004）
+
+- **根因** `e174480` 的解析对所有无标记文件统一套用占位语义，但无标记文件有两个来源：占位符年代序列化（空清单写独占占位行、永不产生空白章节）与上一版 `b3454c4` 的空白格式序列化（空清单写空白章节、占位文本仅来自显式输入，且同样无标记）。逐章节看不可区分，整文件看可区分：上一版显式快照含空白章节，旧空快照无空白章节。上一版按单节规则把显式 `（未填写）` 与单项 `（暂无）` 误判为空值。
+- **修复** 解析增加整文件来源门控：无标记文件若任一清单章节为空白 → 证明空白格式来源 → 全部按字面解析（显式正文与单项/多项同名项完整保留，BUG-019）；若无空白章节 → 占位符年代签名 → 仅独占占位形态恢复旧语义（清单 `[]`、状态 `''`，BUG-007），占位项与真实项并存时保留。带 `formatVersion: 2` 标记的文件始终字面解析，不受门控影响。
+- **修改文件** `src/handoffs/manager.ts`。
+- **新增测试** `handoffs.test.ts`：无标记空白格式快照（SOLE 与 MIXED 两种显式文件清单、显式 `（未填写）` 正文）在 current/history 与状态更新后完整保留且只读不改写；占位符年代部分填充快照（仅文件清单有真实项、其余独占占位）仍读空。既有 BUG-007 旧空快照、BUG-019 新建往返用例保持通过。
+- **修复提交 / PR** `c6280aaf3a2de3bebdd105d283758573c8106f37`；[PR #4](https://github.com/lisonghua/AgentMemoryShare/pull/4)（`[Fix] RUN-001 validation issues`，目标 `main`；本台账回填提交在其后）。
+- **未验证风险** Windows 上 REG-004 需同时覆盖三类：旧空快照（`4b61bb9` 创建）、上一版已有显式同名内容（`3a0a2c7` 创建，SOLE/MIXED）、受测版新建同名内容。残余固有边界：无标记空白格式文件若四项清单全部显式填满（无空白章节），与占位符年代文件字节不可区分，独占占位项仍按旧语义读空；带标记新文件无此问题。
