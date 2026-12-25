@@ -1,0 +1,13 @@
+cmd.exe : npm warn Unknown user config "electron_mirror". This will stop working in the next major version of npm. See
+`npm help npmrc` for supported config options.
+所在位置 行:2 字符: 615
++ ... r/$($task.Replace(' ','-')).txt"; cmd.exe /d /c $task *> $log; $code= ...
++                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm warn Unknow...config options.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+> agentmemory-share@0.1.0 build
+> tsc -p tsconfig.json && node scripts/postbuild.mjs
+
+postbuild: dist/index.js is executable

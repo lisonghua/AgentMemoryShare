@@ -1,0 +1,5 @@
+{"command":"npm ci","shell":"cmd.exe /d /c","started":"2026-12-25T16:32:27.0074220+08:00","ended":"2026-12-25T16:32:30.9455636+08:00","exit":0,"log":"npm-ci.txt"}
+{"command":"npm run build","shell":"cmd.exe /d /c","started":"2026-12-25T16:32:31.0300008+08:00","ended":"2026-12-25T16:32:33.8602552+08:00","exit":0,"log":"npm-run-build.txt"}
+{"command":"npm test","shell":"cmd.exe /d /c","started":"2026-12-25T16:32:33.9116251+08:00","ended":"2026-12-25T16:32:40.5846785+08:00","exit":0,"log":"npm-test.txt"}
+{"command":"npm run build (3a0a2c7)","started":"2026-12-25T16:32:49.9877630+08:00","ended":"2026-12-25T16:32:52.4926961+08:00","exit":0}
+{"command":"node handoff-probe.mjs","started":"2026-12-25T16:33:34.2152783+08:00","ended":"2026-12-25T16:33:43.6268153+08:00","exit":1}
