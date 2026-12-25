@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { installClients, type InstallOptions } from '../config.js';
+import { installClients, codexHome, type InstallOptions } from '../config.js';
 
 function freshProject(): { project: string } {
   const project = mkdtempSync(join(tmpdir(), 'ams-install-'));
@@ -94,4 +94,18 @@ test('codex: writes [mcp_servers.memory] and skips when unchanged', () => {
       process.env.HOME = prevHome;
     }
   } finally { rmSync(project, { recursive: true, force: true }); rmSync(fakeHome, { recursive: true, force: true }); }
+});
+
+test('codexHome respects the HOME env override (Windows-safe)', () => {
+  const prevHome = process.env.HOME;
+  try {
+    process.env.HOME = '/tmp/some-fake-home';
+    assert.equal(codexHome(), '/tmp/some-fake-home');
+    delete process.env.HOME;
+    // falls back to os.homedir() — must be a non-empty string
+    assert.ok(typeof codexHome() === 'string' && codexHome().length > 0);
+  } finally {
+    if (prevHome !== undefined) process.env.HOME = prevHome;
+    else delete process.env.HOME;
+  }
 });

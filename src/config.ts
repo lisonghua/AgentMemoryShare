@@ -1,6 +1,15 @@
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { homedir } from 'node:os';
+
+/**
+ * Home directory for codex's config. Respects the HOME env override so tests
+ * (and callers) can redirect codex config resolution — on Windows, Node's
+ * homedir() ignores $HOME, so we prefer it explicitly.
+ */
+export function codexHome(): string {
+  return process.env.HOME || homedir();
+}
 import { pkgInfo } from './pkg.js';
 import { resolveAgentmemoryPaths } from './agentmemory/paths.js';
 import { hookScripts } from './hooks/scripts.js';
@@ -221,7 +230,7 @@ export function configPathFor(client: ClientId, projectDir: string): string {
     case 'copilot':
       return join(projectDir, '.vscode', 'mcp.json');
     case 'codex':
-      return join(homedir(), '.codex', 'config.toml');
+      return join(codexHome(), '.codex', 'config.toml');
   }
 }
 
@@ -405,7 +414,7 @@ export function installCodexHooks(_projectDir: string, options: {
   hooksDir: string;
   command: string[];
 }): HookInstallResult {
-  const file = join(homedir(), '.codex', 'config.toml');
+  const file = join(codexHome(), '.codex', 'config.toml');
   const original = existsSync(file) ? readFileSync(file, 'utf8') : undefined;
   const existed = original !== undefined;
 
