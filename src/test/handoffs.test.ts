@@ -332,3 +332,115 @@ test('BUG-007/BUG-019 boundary: legacy placeholder among real items is kept; new
     assert.deepEqual(history[0].sections.files, ['（暂无）']);
   } finally { cleanup(dir); }
 });
+
+test('BUG-019 (REG-003): unmarked blank-format snapshot with explicit placeholder-identical content survives upgrade', () => {
+  const { store, dir } = fresh();
+  try {
+    const hoDir = join(dir, '.agentmemory', 'handoffs');
+    const histDir = join(hoDir, 'history');
+    mkdirSync(histDir, { recursive: true });
+    const current = join(hoDir, 'current.md');
+    const histFile = join(histDir, '2026-12-25T08-16-14-179Z.md');
+    // Bytes as written by the intermediate blank-section serializer
+    // (no formatVersion marker): explicit state and files, other lists blank.
+    const blankFormat = (filesLines: string[]): string => [
+      '---',
+      'agent: codex',
+      'timestamp: "2026-12-25T08:16:14.179Z"',
+      'status: "in-progress"',
+      '---',
+      '',
+      '## 当前状态',
+      '（未填写）',
+      '',
+      '## 已完成',
+      '',
+      '',
+      '## 未完成',
+      '',
+      '',
+      '## 修改文件',
+      ...filesLines,
+      '',
+      '## 下一步',
+      '',
+      '',
+    ].join('\n');
+
+    for (const [lines, expectedFiles] of [
+      [['- （暂无）'], ['（暂无）']],
+      [['- （暂无）', '- docs/keep.txt'], ['（暂无）', 'docs/keep.txt']],
+    ] as Array<[string[], string[]]>) {
+      const text = blankFormat(lines);
+      writeFileSync(current, text);
+      writeFileSync(histFile, text);
+
+      const before = store.handoffs.read();
+      assert.ok(before);
+      assert.equal(before.sections.currentState, '（未填写）');
+      assert.deepEqual(before.sections.files, expectedFiles);
+      assert.deepEqual(before.sections.completed, []);
+      const history = store.handoffs.history(10);
+      assert.equal(history[0].sections.currentState, '（未填写）');
+      assert.deepEqual(history[0].sections.files, expectedFiles);
+      assert.equal(readFileSync(current, 'utf8'), text); // read does not rewrite
+
+      store.handoffs.update({ status: 'paused' });
+      const after = store.handoffs.read();
+      assert.ok(after);
+      assert.equal(after.sections.currentState, '（未填写）');
+      assert.deepEqual(after.sections.files, expectedFiles);
+      assert.match(readFileSync(current, 'utf8'), /^formatVersion: 2$/m);
+    }
+  } finally { cleanup(dir); }
+});
+
+test('BUG-007: placeholder-era partial snapshot (no blank sections) still reads lone placeholders as empty', () => {
+  const { store, dir } = fresh();
+  try {
+    const hoDir = join(dir, '.agentmemory', 'handoffs');
+    mkdirSync(hoDir, { recursive: true });
+    // Placeholder-era bytes with only files filled: every section is
+    // non-blank (empties are lone placeholders), the legacy signature.
+    const legacyPartial = [
+      '---',
+      'agent: codex',
+      'timestamp: "2026-12-25T08:16:14.179Z"',
+      'status: "in-progress"',
+      '---',
+      '',
+      '## 当前状态',
+      'working',
+      '',
+      '## 已完成',
+      '- （暂无）',
+      '',
+      '## 未完成',
+      '- （暂无）',
+      '',
+      '## 修改文件',
+      '- docs/keep.txt',
+      '',
+      '## 下一步',
+      '- （暂无）',
+      '',
+    ].join('\n');
+    const current = join(hoDir, 'current.md');
+    writeFileSync(current, legacyPartial);
+
+    const h = store.handoffs.read();
+    assert.ok(h);
+    assert.equal(h.sections.currentState, 'working');
+    assert.deepEqual(h.sections.completed, []);
+    assert.deepEqual(h.sections.open, []);
+    assert.deepEqual(h.sections.files, ['docs/keep.txt']);
+    assert.deepEqual(h.sections.next, []);
+
+    store.handoffs.update({ status: 'paused' });
+    const after = store.handoffs.read();
+    assert.ok(after);
+    assert.deepEqual(after.sections.completed, []);
+    assert.deepEqual(after.sections.files, ['docs/keep.txt']);
+    assert.match(readFileSync(current, 'utf8'), /^formatVersion: 2$/m);
+  } finally { cleanup(dir); }
+});

@@ -30,7 +30,10 @@ const FRONTMATTER_OPEN = /^---[ \t]*(?:\r?\n|$)/;
  * happens to equal the old placeholder text round-trips literally
  * (BUG-019) while pre-versioning snapshots keep reading as empty
  * (BUG-007, reopened by REG-002). Without the marker the two encodings are
- * byte-identical and cannot be told apart, hence the version field.
+ * byte-identical within a single section, hence the version field — plus,
+ * for unmarked snapshots written by the intermediate blank-section
+ * serializer (which also lacked the marker), a whole-file provenance
+ * inference in parseSections (BUG-019, reopened by REG-003).
  */
 const HANDOFF_FORMAT_VERSION = 2;
 const LEGACY_EMPTY_STATE = '（未填写）';
@@ -84,7 +87,7 @@ function stripInlineQuotes(s: string): string {
   return t;
 }
 
-function parseSections(body: string, legacyPlaceholders: boolean): HandoffSections {
+function parseSections(body: string, unmarked: boolean): HandoffSections {
   const sections: HandoffSections = { currentState: '', completed: [], open: [], files: [], next: [] };
   if (!body.trim()) return sections;
   const lines = body.split(/\r?\n/);
@@ -95,18 +98,9 @@ function parseSections(body: string, legacyPlaceholders: boolean): HandoffSectio
     if (!currentKey) return;
     const joined = currentBuffer.join('\n').trim();
     if (currentKey === 'currentState') {
-      // Legacy (pre-formatVersion) snapshots encoded an unset state as the
-      // lone placeholder narrative; read it back as empty. Versioned
-      // snapshots keep the literal text (BUG-019).
-      sections.currentState = legacyPlaceholders && joined === LEGACY_EMPTY_STATE ? '' : joined;
+      sections.currentState = joined;
     } else {
-      const items = parseListItems(joined);
-      // Legacy empty sections contain exactly one placeholder item. Only
-      // the lone-placeholder shape is remapped: a placeholder among other
-      // items in a legacy file is a real item (explicit input to an old
-      // serializer) and must not be dropped.
-      sections[currentKey] =
-        legacyPlaceholders && items.length === 1 && LEGACY_EMPTY_ITEMS.has(items[0]) ? [] : items;
+      sections[currentKey] = parseListItems(joined);
     }
     currentBuffer = [];
   };
@@ -133,6 +127,34 @@ function parseSections(body: string, legacyPlaceholders: boolean): HandoffSectio
     if (currentKey) currentBuffer.push(line);
   }
   flush();
+
+  // Legacy placeholder remapping, gated on whole-file provenance. The
+  // placeholder-era serializers render every empty list as a lone
+  // `- （暂无）` item, so their snapshots never contain a blank list
+  // section. The intermediate blank-section serializer (unmarked, like
+  // the placeholder era) renders empties blank and writes placeholder
+  // text only for explicit items. Therefore, in an unmarked snapshot:
+  //   - any blank list section proves blank-format provenance → parse
+  //     everything literally (explicit `（未填写）` state and sole
+  //     `（暂无）` items survive the upgrade, BUG-019/REG-003);
+  //   - no blank section matches the placeholder-era signature → apply
+  //     the old semantics to lone-placeholder shapes only (a placeholder
+  //     among real items is kept), BUG-007/REG-002.
+  // Version-marked snapshots never reach this branch (literal parse).
+  // Residual boundary: an unmarked blank-format file with all four lists
+  // explicitly filled has no blank section and is indistinguishable from
+  // a placeholder-era file; lone placeholders there read as empty.
+  if (unmarked) {
+    const listKeys = ['completed', 'open', 'files', 'next'] as const;
+    const hasBlankListSection = listKeys.some((k) => sections[k].length === 0);
+    if (!hasBlankListSection) {
+      if (sections.currentState === LEGACY_EMPTY_STATE) sections.currentState = '';
+      for (const k of listKeys) {
+        const items = sections[k];
+        if (items.length === 1 && LEGACY_EMPTY_ITEMS.has(items[0])) sections[k] = [];
+      }
+    }
+  }
   return sections;
 }
 
@@ -157,7 +179,8 @@ function fmtList(items: string[] | undefined): string {
   // renderers, which already substitute them for empty arrays. Snapshots
   // written here carry `formatVersion: 2` (see fmtFrontmatter) so the
   // parser can safely treat placeholder-identical items literally, while
-  // unmarked legacy snapshots with a lone placeholder still read as [].
+  // unmarked placeholder-era snapshots (no blank sections) still read
+  // lone placeholders as [] — see parseSections for the provenance gate.
   if (!items || items.length === 0) return '';
   return items.slice(0, HANDOFF_MAX_SECTION_ITEMS).map((it) => `- ${it}`).join('\n');
 }
@@ -219,8 +242,8 @@ function parseHandoffMarkdown(markdown: string, file: string): HandoffRecord {
     throw new Error(`Malformed handoff snapshot in ${file}: ${(err as Error).message}`);
   }
   const versionRaw = typeof fm.formatVersion === 'string' ? Number(fm.formatVersion) : NaN;
-  const legacyPlaceholders = !(Number.isFinite(versionRaw) && versionRaw >= HANDOFF_FORMAT_VERSION);
-  const sections = parseSections(body, legacyPlaceholders);
+  const unmarked = !(Number.isFinite(versionRaw) && versionRaw >= HANDOFF_FORMAT_VERSION);
+  const sections = parseSections(body, unmarked);
   const tasksRaw = fm.tasks;
   return {
     agent: typeof fm.agent === 'string' ? fm.agent : 'unknown',
