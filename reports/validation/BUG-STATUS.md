@@ -26,7 +26,8 @@
 
 - **环境** Arena Linux 沙箱，Node.js v22.22.3，npm 10.9.8。Windows 专属项（BUG-001/009/012/013/014/015/016/017 及真实客户端发现）为“云端环境验证通过，Windows 本地回归待验证”。
 - **实际执行** `npm ci`（成功，安装 7 个包）→ `npm run build`（成功）→ `npm test`（154 项全部通过：132 项原有测试，其中 4 项按新正确协议形状同步更新断言，另新增 22 项回归测试）→ 逐项 CLI 手工冒烟（list/search、task、handoff、lock、MCP stdio、install/install-hooks 含显式 `CODEX_HOME` 与重跑幂等、`npm run clean`）。
-- **修复代码提交 SHA / PR**：见本 PR 的提交列表与 PR 描述（台账回填于代码提交之后）。
+- **修复代码提交 SHA**：`7527c1654f92855be7f9dc1e37d3e8693ca80ddc`（本台账的回填提交在其后）。
+- **PR**：[lisonghua/AgentMemoryShare#4](https://github.com/lisonghua/AgentMemoryShare/pull/4)（`[Fix] RUN-001 validation issues`，目标 `main`）。
 
 <a name="fix-bug-001"></a>
 
