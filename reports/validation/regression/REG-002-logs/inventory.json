@@ -1,0 +1,82 @@
+[
+  {
+    "path": "reports/validation/regression/REG-002-logs/commands.jsonl",
+    "bytes": 1902
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/npm-ci.txt",
+    "bytes": 799
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/npm-build.txt",
+    "bytes": 632
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/npm-test.txt",
+    "bytes": 14129
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/previous-build.txt",
+    "bytes": 636
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/legacy-handoff.mjs",
+    "bytes": 2834
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/legacy-handoff-results.json",
+    "bytes": 6210
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/legacy-handoff.txt",
+    "bytes": 309
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/coordination/functional.mjs",
+    "bytes": 29285
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/coordination/commands.jsonl",
+    "bytes": 81621
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/coordination/results.json",
+    "bytes": 8478
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/coordination/run.log",
+    "bytes": 8927
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/windows-io/supplement-confirm-probe.mjs",
+    "bytes": 13659
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/windows-io/supplement-confirm-results.json",
+    "bytes": 6858
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/windows-io/supplement-confirm-run.log",
+    "bytes": 263
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/windows-io/backup-crash-round1.json",
+    "bytes": 6859
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/windows-io/backup-crash-round2.txt",
+    "bytes": 263
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/windows-io/original-confirm-probe.mjs",
+    "bytes": 13925
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/windows-io/original-confirm-results.json",
+    "bytes": 12500
+  },
+  {
+    "path": "reports/validation/regression/REG-002-logs/windows-io/original-confirm-run.log",
+    "bytes": 499
+  }
+]

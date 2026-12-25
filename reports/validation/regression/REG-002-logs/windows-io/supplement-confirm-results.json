@@ -1,0 +1,149 @@
+[
+  {
+    "id": "H04-live",
+    "title": "Live atomic-write temp survived subsequent CLI mutation",
+    "status": "PASS",
+    "detail": "Real independent Node native fsync paused with matching live PID. Store add returned 0, retained live temp and existing record, then writer resumed and committed.",
+    "started": "2026-12-25T08:15:43.649Z",
+    "ended": "2026-12-25T08:15:44.229Z",
+    "evidence": [
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"init\" \"--root\" \"<FIXTURE>\\\\live writer fixture\"",
+        "started": "2026-12-25T08:15:43.651Z",
+        "ended": "2026-12-25T08:15:43.796Z",
+        "exit": 0,
+        "stdout": "Initialized memory store at <FIXTURE>\\live writer fixture\\.memory",
+        "stderr": ""
+      },
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"add\" \"Original beside live write\" \"--content\" \"Original fixture body\" \"--root\" \"<FIXTURE>\\\\live writer fixture\"",
+        "started": "2026-12-25T08:15:43.796Z",
+        "ended": "2026-12-25T08:15:43.958Z",
+        "exit": 0,
+        "stdout": "Added memory original-beside-live-write\nmemories\\original-beside-live-write.md",
+        "stderr": ""
+      },
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"add\" \"Independent store mutation\" \"--content\" \"Original fixture body\" \"--root\" \"<FIXTURE>\\\\live writer fixture\"",
+        "started": "2026-12-25T08:15:44.069Z",
+        "ended": "2026-12-25T08:15:44.215Z",
+        "exit": 0,
+        "stdout": "Added memory independent-store-mutation\nmemories\\independent-store-mutation.md",
+        "stderr": ""
+      },
+      {
+        "writerPid": 27036,
+        "liveTempRetainedAfterCliMutation": true,
+        "existingMemoryByteIdentical": true
+      },
+      {
+        "command": "\"node.exe\" \"<FIXTURE>\\\\live writer fixture\\\\live-writer.mjs\" \"file:///D:/tmp/ams-REG-001/checkout/dist/file-utils.js\" \"<FIXTURE>\\\\live writer fixture\\\\.memory\\\\memories\\\\.sidecar\"",
+        "started": "2026-12-25T08:15:43.960Z",
+        "ended": "2026-12-25T08:15:44.227Z",
+        "exit": 0,
+        "stdout": "LIVE_TEMP_SYNCED",
+        "stderr": "",
+        "signal": null,
+        "pid": 27036
+      }
+    ]
+  },
+  {
+    "id": "BACKUP-CRASH",
+    "title": "Crash after moving an original to backup must survive the next mutation",
+    "status": "PASS",
+    "detail": "The interrupted fallback retained or recovered the original memory.",
+    "started": "2026-12-25T08:15:44.230Z",
+    "ended": "2026-12-25T08:15:45.462Z",
+    "evidence": [
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"init\" \"--root\" \"<FIXTURE>\\\\backup crash fixture\"",
+        "started": "2026-12-25T08:15:44.230Z",
+        "ended": "2026-12-25T08:15:44.362Z",
+        "exit": 0,
+        "stdout": "Initialized memory store at <FIXTURE>\\backup crash fixture\\.memory",
+        "stderr": ""
+      },
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"add\" \"Backup crash\" \"--content\" \"Original fixture body\" \"--root\" \"<FIXTURE>\\\\backup crash fixture\"",
+        "started": "2026-12-25T08:15:44.362Z",
+        "ended": "2026-12-25T08:15:44.507Z",
+        "exit": 0,
+        "stdout": "Added memory backup-crash\nmemories\\backup-crash.md",
+        "stderr": ""
+      },
+      {
+        "originalSha256": "3ef2b9fd95dfde07df6a6fc6bfb1642094d038f423173abcad39e39ffcdfa105"
+      },
+      {
+        "actualNativeRenameError": "EBUSY",
+        "backupByteIdenticalBeforeTermination": true,
+        "targetMissingBeforeTermination": true,
+        "ownerPid": 23720,
+        "backup": ".backup-crash.md.23720.34ce1d03af89.bak",
+        "tempCountBeforeTermination": 1
+      },
+      {
+        "command": "\"node.exe\" \"--import\" \"file:///<FIXTURE>/backup%20crash%20fixture/pause-backup-rename.mjs\" \"<REPO>\\\\dist\\\\index.js\" \"update\" \"backup-crash\" \"-c\" \"Interrupted replacement\" \"--root\" \"<FIXTURE>\\\\backup crash fixture\"",
+        "started": "2026-12-25T08:15:44.522Z",
+        "ended": "2026-12-25T08:15:45.009Z",
+        "exit": null,
+        "stdout": "NATIVE_BACKUP_MOVE_COMPLETED",
+        "stderr": "Native rename: EBUSY",
+        "signal": "SIGTERM",
+        "pid": 23720
+      },
+      {
+        "command": "\"powershell.exe\" \"-NoLogo\" \"-NoProfile\" \"-NonInteractive\" \"-ExecutionPolicy\" \"Bypass\" \"-File\" \"<FIXTURE>\\\\backup crash fixture\\\\hold-temp.ps1\"",
+        "started": "2026-12-25T08:15:44.509Z",
+        "ended": "2026-12-25T08:15:45.040Z",
+        "exit": 0,
+        "stdout": "FILESHARE_READ",
+        "stderr": "",
+        "signal": null,
+        "pid": 7780
+      },
+      {
+        "interruptedPid": 23720,
+        "interruptedPidAliveAfterClose": false
+      },
+      {
+        "backupSha256AfterTermination": "3ef2b9fd95dfde07df6a6fc6bfb1642094d038f423173abcad39e39ffcdfa105",
+        "backupBytesAfterTermination": "---\ntitle: \"Backup crash\"\ntags: []\ncreated: \"2026-12-25T08:15:44.485Z\"\nupdated: \"2026-12-25T08:15:44.485Z\"\nsource: \"cli\"\n---\n\nOriginal fixture body\n"
+      },
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"get\" \"backup-crash\" \"--json\" \"--root\" \"<FIXTURE>\\\\backup crash fixture\"",
+        "started": "2026-12-25T08:15:45.042Z",
+        "ended": "2026-12-25T08:15:45.175Z",
+        "exit": 1,
+        "stdout": "",
+        "stderr": "[ams] No memory found with id \"backup-crash\"."
+      },
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"update\" \"backup-crash\" \"-c\" \"Recovery update\" \"--root\" \"<FIXTURE>\\\\backup crash fixture\"",
+        "started": "2026-12-25T08:15:45.175Z",
+        "ended": "2026-12-25T08:15:45.330Z",
+        "exit": 0,
+        "stdout": "Updated memory backup-crash\nmemories\\backup-crash.md",
+        "stderr": ""
+      },
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"get\" \"backup-crash\" \"--json\" \"--root\" \"<FIXTURE>\\\\backup crash fixture\"",
+        "started": "2026-12-25T08:15:45.330Z",
+        "ended": "2026-12-25T08:15:45.461Z",
+        "exit": 0,
+        "stdout": "{\n  \"ok\": true,\n  \"data\": {\n    \"id\": \"backup-crash\",\n    \"title\": \"Backup crash\",\n    \"tags\": [],\n    \"created\": \"2026-12-25T08:15:44.485Z\",\n    \"updated\": \"2026-12-25T08:15:45.311Z\",\n    \"source\": \"cli\",\n    \"content\": \"Recovery update\",\n    \"file\": \"memories\\\\backup-crash.md\"\n  }\n}",
+        "stderr": ""
+      },
+      {
+        "getAfterCrashExit": 1,
+        "updateAfterCrashExit": 0,
+        "getAfterMutationExit": 0,
+        "originalPathPresent": true,
+        "originalBackupPresentAfterMutation": false,
+        "temporaryFilesAfterMutation": 0,
+        "storeLockPresentAfterMutation": false
+      }
+    ]
+  }
+]

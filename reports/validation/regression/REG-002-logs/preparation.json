@@ -1,0 +1,40 @@
+{
+  "host": "Windows 10 22H2 x64 build 19045, NTFS, Windows PowerShell 5.1.19041.6456",
+  "node": "v24.21.0",
+  "npm": "11.19.0",
+  "git": "2.55.0.windows.4",
+  "branch": "arena/c855b816-agentmemoryshare",
+  "tested": "3a0a2c77857c7caa0a94b9c7df112af25aa52409",
+  "commands": [
+    {
+      "command": "git status --short --branch; git branch --show-current; git rev-parse HEAD",
+      "exit": 0,
+      "result": "main clean, a8347a8"
+    },
+    {
+      "command": "git -c http.proxy=http://127.0.0.1:33210 fetch origin --prune",
+      "exit": 0,
+      "result": "origin fetched"
+    },
+    {
+      "command": "curl.exe --proxy http://127.0.0.1:33210 https://api.github.com/repos/lisonghua/AgentMemoryShare/pulls/4",
+      "exit": 0,
+      "result": "PR #4 OPEN, not merged, head 3a0a2c7"
+    },
+    {
+      "command": "git merge --ff-only origin/arena/c855b816-agentmemoryshare",
+      "exit": 0,
+      "result": "clean repair worktree advanced from 4b61bb9 to 3a0a2c7"
+    },
+    {
+      "command": "git worktree add --detach <TEMP>/previous 4b61bb9fded8ac70f57b4aa56859cadaf2d0cae8",
+      "exit": 0,
+      "result": "previous fixture producer checkout for BUG-007 comparison"
+    },
+    {
+      "command": "git diff --exit-code 4b61bb9 3a0a2c7 -- package.json package-lock.json",
+      "exit": 0,
+      "result": "comparison checkout reused dependencies from identical lockfile"
+    }
+  ]
+}

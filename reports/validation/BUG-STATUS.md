@@ -10,7 +10,7 @@
 | [BUG-004 · Task 通过 update 取消后保留领取人](test-runs/RUN-001/defects.md#bug-004) | Medium | Task | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
 | [BUG-005 · Handoff 更新状态时覆盖 frontmatter 损坏的当前快照](test-runs/RUN-001/defects.md#bug-005) | Medium | Handoff | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
 | [BUG-006 · Handoff 对合法 Markdown 叙述静默截断二级标题以下的内容](test-runs/RUN-001/defects.md#bug-006) | Medium | Handoff | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
-| [BUG-007 · Handoff 空清单变为含人类占位符的业务数据](test-runs/RUN-001/defects.md#bug-007) | Low | Handoff | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
+| [BUG-007 · Handoff 空清单变为含人类占位符的业务数据](test-runs/RUN-001/defects.md#bug-007) | Low | Handoff | OPEN | RUN-001 | [REG-002](regression/REG-002.md)，`3a0a2c77857c7caa0a94b9c7df112af25aa52409` 上旧空清单重新读为占位项，关联 BUG-019，连续 FAIL 1 次 |
 | [BUG-008 · 不同所有者可同时获得同一目标的活动锁](test-runs/RUN-001/defects.md#bug-008) | High | Lock | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
 | [BUG-009 · Lock 查不到同一 Windows 文件的大小写或分隔符变体](test-runs/RUN-001/defects.md#bug-009) | Medium | Lock / Windows | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
 | [BUG-010 · MCP 接受 jsonrpc 版本无效的请求](test-runs/RUN-001/defects.md#bug-010) | Low | MCP / JSON-RPC | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
@@ -21,8 +21,8 @@
 | [BUG-015 · Codex 安装忽略显式 CODEX_HOME](test-runs/RUN-001/defects.md#bug-015) | Medium | Codex 配置定位 | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
 | [BUG-016 · 强制结束写入进程后下一次写入未清理遗留临时文件](test-runs/RUN-001/defects.md#bug-016) | Low | Memory / Windows | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
 | [BUG-017 · 临时文件被 Windows 句柄占用时，更新失败并删除原记忆](test-runs/RUN-001/defects.md#bug-017) | High | Memory / Windows | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
-| [BUG-018 · 崩溃恢复时清理掉唯一原文备份](regression/REG-001.md#bug-018) | High | Memory / Windows | FIXED | REG-001 | [REG-001](regression/REG-001.md) 发现；修复提交 `b3454c4dcd7c90a8678eec641f7a203853eb1a4e`，待 Windows 回归（REG-002） |
-| [BUG-019 · 显式交接正文与真实文件名被按占位符过滤](regression/REG-001.md#bug-019) | Medium | Handoff | FIXED | REG-001 | [REG-001](regression/REG-001.md) 发现；修复提交 `b3454c4dcd7c90a8678eec641f7a203853eb1a4e`，待 Windows 回归（REG-002） |
+| [BUG-018 · 崩溃恢复时清理掉唯一原文备份](regression/REG-001.md#bug-018) | High | Memory / Windows | VERIFIED | REG-001 | 修复 `b3454c4dcd7c90a8678eec641f7a203853eb1a4e`，[REG-002](regression/REG-002.md)，测试 Commit `3a0a2c77857c7caa0a94b9c7df112af25aa52409` |
+| [BUG-019 · 显式交接正文与真实文件名被按占位符过滤](regression/REG-001.md#bug-019) | Medium | Handoff | VERIFIED | REG-001 | 修复 `b3454c4dcd7c90a8678eec641f7a203853eb1a4e`，[REG-002](regression/REG-002.md)，测试 Commit `3a0a2c77857c7caa0a94b9c7df112af25aa52409` |
 
 ## REG-001 Windows 本地回归
 
@@ -237,3 +237,10 @@
 - **修改文件** `src/file-utils.ts`。
 - **新增测试** `file-utils.test.ts` BUG-017：子进程 fixture 令 tmp→目标的 rename 恒 EBUSY 时原字节完好、瞬时失败时正常替换且无残留。
 - **未验证风险** 真实 FileShare.Read 句柄（H05）与目标被占用对照（H03）待 Windows 本地回归。
+
+## REG-002 Windows 本地回归
+
+- 2026-12-25 在真实 Windows 10 / PowerShell 5.1 执行，修复 PR #4 分支 `arena/c855b816-agentmemoryshare`，测试 Commit `3a0a2c77857c7caa0a94b9c7df112af25aa52409`。PR 仍 OPEN、未合并。
+- BUG-018、BUG-019 的原始复现和 Windows 验收全部通过，更新为 VERIFIED。真实 BACKUP-CRASH、H04/H05、活动 writer 保护、D05 空清单和 D06 显式同名内容均通过。Windows `npm run build` 退出 0，`npm test` 158 通过、0 失败。
+- 本轮整体 FAIL。旧快照升级后，原本为空的四个交接清单被读为 `["（暂无）"]`，仅更新状态后仍复现。恢复 BUG-007 为 OPEN，关联 BUG-019，连续 FAIL 1 次。等待 Arena 在本 PR 继续修复。
+- [完整 REG-002 报告](regression/REG-002.md) · [逐命令脱敏证据](regression/REG-002-logs/inventory.json)

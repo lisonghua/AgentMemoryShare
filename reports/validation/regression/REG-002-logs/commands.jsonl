@@ -1,0 +1,10 @@
+{"command":"npm ci","shell":"cmd.exe /d /c","started":"2026-12-25T15:57:32.0912299+08:00","ended":"2026-12-25T15:57:46.1037213+08:00","exitCode":0}
+{"command":"npm run build","shell":"cmd.exe /d /c","started":"2026-12-25T15:58:24.2606834+08:00","ended":"2026-12-25T15:58:27.2073270+08:00","exitCode":0}
+{"command":"npm test","shell":"cmd.exe /d /c","started":"2026-12-25T15:58:27.3054374+08:00","ended":"2026-12-25T15:58:36.0977340+08:00","exitCode":0}
+{"command":"node windows-io/supplement-confirm-probe.mjs","shell":"node.exe","started":"2026-12-25T15:59:41.3472659+08:00","ended":"2026-12-25T15:59:43.5267236+08:00","exitCode":0,"syntaxExit":0}
+{"command":"node D:/tmp/agentmemoryshare-REG-002/windows-io/supplement-confirm-probe.mjs","started":"2026-12-25T16:01:15.5517095+08:00","ended":"2026-12-25T16:01:17.7053748+08:00","exitCode":0,"outputDirectoryVerified":"D:/tmp/agentmemoryshare-REG-002/windows-io"}
+{"command":"node D:/tmp/agentmemoryshare-REG-002/coordination/functional.mjs","started":"2026-12-25T16:01:38.8645009+08:00","ended":"2026-12-25T16:02:01.2184874+08:00","exitCode":0,"outputDirectoryVerified":"D:/tmp/agentmemoryshare-REG-002/coordination"}
+{"command":"node D:/tmp/agentmemoryshare-REG-002/windows-io/original-confirm-probe.mjs","started":"2026-12-25T16:02:32.0446324+08:00","ended":"2026-12-25T16:02:36.1066176+08:00","exitCode":0,"outputDirectoryVerified":"D:/tmp/agentmemoryshare-REG-002/windows-io"}
+{"command":"node windows-io/supplement-confirm-probe.mjs (round 2)","started":"2026-12-25T16:15:43.5679600+08:00","ended":"2026-12-25T16:15:45.4734855+08:00","exitCode":0}
+{"command":"npm run build (previous commit 4b61bb9)","started":"2026-12-25T16:15:49.8057829+08:00","ended":"2026-12-25T16:15:52.5572814+08:00","exitCode":0}
+{"command":"node legacy-handoff.mjs","started":"2026-12-25T16:16:13.9368627+08:00","ended":"2026-12-25T16:16:15.2876218+08:00","exitCode":1}
