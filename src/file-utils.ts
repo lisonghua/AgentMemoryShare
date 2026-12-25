@@ -1,5 +1,6 @@
 import {
   closeSync,
+  existsSync,
   fsyncSync,
   linkSync,
   mkdirSync,
@@ -104,17 +105,27 @@ function isPidAlive(pid: number): boolean {
   }
 }
 
-const STALE_TEMP_RE = /^\..*\.(\d+)\.[0-9a-f]+\.(?:tmp|bak)$/i;
+const STALE_TEMP_RE = /^\.(.+)\.(\d+)\.([0-9a-f]+)\.(tmp|bak)$/i;
 
 /**
- * Delete orphaned atomic-write temp/backup files (`'.<name>.<pid>.<rand>.(tmp|bak)'`)
+ * Recover/clean orphaned atomic-write files (`'.<name>.<pid>.<rand>.(tmp|bak)'`)
  * whose owning pid is dead, recursively under `rootDir` (symlinked dirs are
  * not followed). Files belonging to live pids — including our own in-flight
- * writes — and files that don't match the temp naming scheme are preserved.
- * Returns the number of files removed. Best-effort: never throws.
+ * writes — and files that don't match the naming scheme are preserved.
+ *
+ * A `.tmp` from a dead pid is a disposable partial write and is deleted.
+ * A `.bak` is different: it is the old target moved aside by the rename
+ * fallback, so if its writer was killed mid-replacement it may be the
+ * *only* surviving copy of the target. Therefore a dead-pid `.bak` whose
+ * target is missing is **restored** (renamed back to the target path)
+ * instead of deleted; only when the target exists (the replacement had
+ * already landed before the kill) is the `.bak` redundant and removed.
+ * If restoration fails, the backup is left in place — never destroy the
+ * sole copy. Returns the number of files removed or restored.
+ * Best-effort: never throws.
  */
 export function cleanupStaleTempFiles(rootDir: string): number {
-  let removed = 0;
+  let handled = 0;
   const visit = (dir: string, depth: number): void => {
     if (depth > 32) return;
     let entries;
@@ -128,17 +139,27 @@ export function cleanupStaleTempFiles(rootDir: string): number {
         } else if (entry.isFile()) {
           const m = entry.name.match(STALE_TEMP_RE);
           if (!m) continue;
-          const pid = Number(m[1]);
+          const pid = Number(m[2]);
           if (!Number.isSafeInteger(pid) || pid <= 0) continue;
           if (isPidAlive(pid)) continue;
+          if (m[4].toLowerCase() === 'bak') {
+            const target = join(dir, m[1]);
+            if (!existsSync(target)) {
+              try {
+                renameSync(abs, target);
+                handled++;
+              } catch { /* keep the sole backup in place */ }
+              continue;
+            }
+          }
           rmSync(abs, { force: true });
-          removed++;
+          handled++;
         }
       } catch { /* ignore broken entries */ }
     }
   };
   try { visit(rootDir, 0); } catch { /* ignore */ }
-  return removed;
+  return handled;
 }
 
 /**
@@ -193,9 +214,10 @@ export function acquireStoreLock(
     }
     if (acquired) {
       // Now that we hold the exclusive store lock, no other writer is
-      // active: sweep temp/backup orphans left by killed writers (their
-      // pids are dead) so the next successful write starts clean. Live
-      // writers' temps are preserved by the pid check. Best-effort.
+      // active: recover/clean orphans left by killed writers (their pids
+      // are dead) so the next write starts clean and a sole surviving
+      // backup is restored to its target. Live writers' files are
+      // preserved by the pid check. Best-effort.
       try { cleanupStaleTempFiles(dirname(lockPath)); } catch { /* ignore */ }
       return {
         release: () => {

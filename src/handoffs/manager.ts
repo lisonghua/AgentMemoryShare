@@ -81,9 +81,7 @@ function parseSections(body: string): HandoffSections {
     if (!currentKey) return;
     const joined = currentBuffer.join('\n').trim();
     if (currentKey === 'currentState') {
-      // '（未填写）' is the human-readable placeholder for an empty state,
-      // not narrative content — round-trip it back to ''.
-      sections.currentState = joined === '（未填写）' ? '' : joined;
+      sections.currentState = joined;
     } else {
       sections[currentKey] = parseListItems(joined);
     }
@@ -125,14 +123,19 @@ function parseListItems(text: string): string[] {
       return bullet ? [bullet[1].trim()] : [l];
     })
     .filter(Boolean)
-    // '（暂无）' is the human-readable placeholder fmtList renders for an
-    // empty list; it is not a real item and must round-trip back to [].
-    .filter((item) => item !== '（暂无）' && item !== '(暂无)')
     .slice(0, HANDOFF_MAX_SECTION_ITEMS);
 }
 
 function fmtList(items: string[] | undefined): string {
-  if (!items || items.length === 0) return '- （暂无）';
+  // Empty lists are rendered as a blank section, NOT as a '- （暂无）'
+  // placeholder item: any placeholder text written into the file would be
+  // indistinguishable from a real item with that name when read back
+  // (BUG-019). Human-facing placeholders belong to the CLI/MCP text
+  // renderers, which already substitute them for empty arrays.
+  // (Files written by older serializers may contain the placeholder item;
+  // it now reads back as a real item rather than being silently dropped,
+  // so no data is ever lost on upgrade.)
+  if (!items || items.length === 0) return '';
   return items.slice(0, HANDOFF_MAX_SECTION_ITEMS).map((it) => `- ${it}`).join('\n');
 }
 
@@ -160,7 +163,9 @@ function serializeHandoff(record: HandoffRecord): string {
   const body = [
     '',
     '## 当前状态',
-    (sections.currentState || '（未填写）').slice(0, HANDOFF_MAX_SECTION_CHARS),
+    // An empty state renders blank for the same reason as fmtList (BUG-019):
+    // a real narrative of exactly '（未填写）' must round-trip verbatim.
+    sections.currentState.slice(0, HANDOFF_MAX_SECTION_CHARS),
     '',
     '## 已完成',
     fmtList(sections.completed),

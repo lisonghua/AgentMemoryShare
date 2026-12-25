@@ -150,6 +150,10 @@ test('BUG-007: empty lists round-trip as [] in current and history (placeholder 
     assert.equal(history.length, 1);
     assert.deepEqual(history[0].sections.completed, []);
     assert.deepEqual(history[0].sections.next, []);
+    // The file itself carries no placeholder item (BUG-019): empty
+    // sections are blank, so real items named '（暂无）' stay unambiguous.
+    const text = readFileSync(join(dir, '.agentmemory', 'handoffs', 'current.md'), 'utf8');
+    assert.ok(!text.includes('- （暂无）'), text);
     // And after a status-only update, still [].
     store.handoffs.update({ status: 'paused' });
     const after = store.handoffs.read();
@@ -189,5 +193,43 @@ test('BUG-005: malformed frontmatter snapshot is diagnosed; update refuses and p
     assert.throws(() => store.handoffs.read(), /Malformed handoff snapshot/);
     assert.throws(() => store.handoffs.update({ status: 'paused' }), /Malformed handoff snapshot/);
     assert.equal(readFileSync(currentFile, 'utf8'), corrupt); // bytes untouched
+  } finally { cleanup(dir); }
+});
+
+test('BUG-019: explicit content identical to the old placeholders round-trips verbatim', () => {
+  const { store, dir } = fresh();
+  try {
+    const h = store.handoffs.create({
+      agent: 'codex',
+      currentState: '（未填写）',
+      completed: ['（暂无）'],
+      open: ['(暂无)'],
+      files: ['（暂无）', 'docs/keep.txt'],
+      next: ['（未填写）'],
+    });
+    assert.equal(h.sections.currentState, '（未填写）');
+
+    const read = store.handoffs.read();
+    assert.ok(read);
+    assert.equal(read.sections.currentState, '（未填写）');
+    assert.deepEqual(read.sections.completed, ['（暂无）']);
+    assert.deepEqual(read.sections.open, ['(暂无)']);
+    assert.deepEqual(read.sections.files, ['（暂无）', 'docs/keep.txt']);
+    assert.deepEqual(read.sections.next, ['（未填写）']);
+
+    const history = store.handoffs.history(10);
+    assert.equal(history[0].sections.currentState, '（未填写）');
+    assert.deepEqual(history[0].sections.files, ['（暂无）', 'docs/keep.txt']);
+
+    // A status-only update must not drop the real items either.
+    store.handoffs.update({ status: 'paused' });
+    const after = store.handoffs.read();
+    assert.ok(after);
+    assert.equal(after.sections.currentState, '（未填写）');
+    assert.deepEqual(after.sections.files, ['（暂无）', 'docs/keep.txt']);
+    assert.match(
+      readFileSync(join(dir, '.agentmemory', 'handoffs', 'current.md'), 'utf8'),
+      /^- （暂无）$/m,
+    );
   } finally { cleanup(dir); }
 });

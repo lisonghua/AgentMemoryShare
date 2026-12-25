@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -81,13 +81,38 @@ test('BUG-016: cleanupStaleTempFiles removes dead-pid orphans, preserves live an
     const configBak = join(dir, 'config.toml.bak');
     for (const f of [deadTmp, deadBak, liveTmp, unrelated, configBak]) writeFileSync(f, 'x');
 
-    const removed = cleanupStaleTempFiles(dir);
-    assert.equal(removed, 2);
+    const handled = cleanupStaleTempFiles(dir);
+    assert.equal(handled, 2); // dead tmp removed + dead bak recovered (see BUG-018)
     assert.equal(existsSync(deadTmp), false);
     assert.equal(existsSync(deadBak), false);
+    // BUG-018: with no target in place, the dead writer's backup held the
+    // only copy, so it is restored to the target path — never deleted.
+    assert.equal(readFileSync(join(sub, 'note.md'), 'utf8'), 'x');
     assert.equal(existsSync(liveTmp), true); // our own pid: in-flight, preserved
     assert.equal(existsSync(unrelated), true);
     assert.equal(existsSync(configBak), true);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('BUG-018: dead-pid backup is deleted only when the target exists; live-pid backup is untouched', () => {
+  const dir = fresh().dir;
+  try {
+    // Target present (replacement had landed before the kill): bak obsolete.
+    const target = join(dir, 'note.md');
+    writeFileSync(target, 'current content');
+    const deadBak = join(dir, '.note.md.999999.abcdef012345.bak');
+    writeFileSync(deadBak, 'stale content');
+    assert.equal(cleanupStaleTempFiles(dir), 1);
+    assert.equal(existsSync(deadBak), false);
+    assert.equal(readFileSync(target, 'utf8'), 'current content');
+
+    // Live pid backup with missing target: mid-fallback writer may still
+    // complete — neither restore nor delete.
+    const liveBak = join(dir, `.other.md.${process.pid}.abcdef012345.bak`);
+    writeFileSync(liveBak, 'in-flight backup');
+    assert.equal(cleanupStaleTempFiles(dir), 0);
+    assert.equal(existsSync(liveBak), true);
+    assert.equal(existsSync(join(dir, 'other.md')), false);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -174,6 +199,76 @@ test('BUG-017: rename failure with the temp held preserves the original; transie
     assert.equal(transient.status, 0, transient.stderr);
     assert.match(transient.stdout, /RESULT ok/);
     assert.equal(readFileSync(target, 'utf8'), 'replacement');
+    assert.deepEqual(readdirSync(dir).filter((f) => f.endsWith('.tmp') || f.endsWith('.bak')), []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('BUG-018: writer killed after moving target to backup — next cleanup restores the sole copy', async () => {
+  const dir = fresh().dir;
+  try {
+    const here = dirname(fileURLToPath(import.meta.url)); // <repo>/dist-test/test
+    const fileUtilsUrl = pathToFileURL(join(here, '..', 'file-utils.js')).href;
+    const target = join(dir, 'out.txt');
+    writeFileSync(target, 'original bytes');
+    const readyFile = join(dir, 'backup-moved.ready');
+
+    // Fixture (pattern from RUN-001 H05 / REG-001 BACKUP-CRASH): make
+    // tmp->target fail with EBUSY so atomicWriteFile enters its backup
+    // fallback, let the real rename(target -> .bak) happen, signal, then
+    // block so the parent can kill the writer mid-replacement.
+    const fixture = join(dir, 'pause-backup.mjs');
+    writeFileSync(fixture, [
+      "import fs from 'node:fs';",
+      "import { syncBuiltinESMExports } from 'node:module';",
+      'const orig = fs.renameSync;',
+      'fs.renameSync = (src, dest, ...rest) => {',
+      '  const s = String(src); const d = String(dest);',
+      "  if (s.endsWith('.tmp') && d.endsWith('out.txt')) {",
+      "    const e = new Error('EBUSY: resource busy or locked'); e.code = 'EBUSY'; throw e;",
+      '  }',
+      '  const out = orig(src, dest, ...rest);',
+      "  if (d.endsWith('.bak')) {",
+      "    fs.writeFileSync(process.env.READY_FILE, '1');",
+      '    const until = Date.now() + 10000;',
+      '    while (Date.now() < until) { /* paused mid-replacement */ }',
+      '  }',
+      '  return out;',
+      '};',
+      'syncBuiltinESMExports();',
+      '',
+    ].join('\n'));
+    const harness = join(dir, 'harness.mjs');
+    writeFileSync(harness, [
+      `import { atomicWriteFile } from ${JSON.stringify(fileUtilsUrl)};`,
+      'try { atomicWriteFile(process.argv[2], \'replacement\'); console.log(\'RESULT ok\'); }',
+      "catch (e) { console.log('RESULT error ' + (e.code || e.message)); }",
+      '',
+    ].join('\n'));
+
+    const child = spawn(
+      process.execPath,
+      ['--import', pathToFileURL(fixture).href, harness, target],
+      { env: { ...process.env, READY_FILE: readyFile }, stdio: 'ignore' },
+    );
+    const exited = new Promise<number | null>((resolve) => child.on('exit', (code) => resolve(code)));
+    const deadline = Date.now() + 5000;
+    while (!existsSync(readyFile) && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    assert.ok(existsSync(readyFile), 'child reached the backup-move pause point');
+    // Post-crash state, exactly as REG-001 BACKUP-CRASH: target missing,
+    // one .bak holding the original bytes, one .tmp with the new content.
+    assert.equal(existsSync(target), false);
+    assert.equal(readdirSync(dir).filter((f) => f.endsWith('.bak')).length, 1);
+    assert.equal(readdirSync(dir).filter((f) => f.endsWith('.tmp')).length, 1);
+
+    child.kill('SIGKILL');
+    await exited;
+
+    // Next lock-acquisition cleanup recovers instead of deleting the bak.
+    const handled = cleanupStaleTempFiles(dir);
+    assert.equal(handled, 2); // tmp removed + bak restored
+    assert.equal(readFileSync(target, 'utf8'), 'original bytes');
     assert.deepEqual(readdirSync(dir).filter((f) => f.endsWith('.tmp') || f.endsWith('.bak')), []);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
