@@ -1,0 +1,10 @@
+{
+  "exit": 0,
+  "files": 12,
+  "parsedJSON": 5,
+  "syntaxChecked": 1,
+  "localLinks": 6,
+  "bugsVerified": 19,
+  "scenariosPassed": 10,
+  "newBugs": 0
+}

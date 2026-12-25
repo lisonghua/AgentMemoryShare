@@ -22,7 +22,7 @@
 | [BUG-016 · 强制结束写入进程后下一次写入未清理遗留临时文件](test-runs/RUN-001/defects.md#bug-016) | Low | Memory / Windows | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
 | [BUG-017 · 临时文件被 Windows 句柄占用时，更新失败并删除原记忆](test-runs/RUN-001/defects.md#bug-017) | High | Memory / Windows | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
 | [BUG-018 · 崩溃恢复时清理掉唯一原文备份](regression/REG-001.md#bug-018) | High | Memory / Windows | VERIFIED | REG-001 | 修复 `b3454c4dcd7c90a8678eec641f7a203853eb1a4e`，[REG-002](regression/REG-002.md)，测试 Commit `3a0a2c77857c7caa0a94b9c7df112af25aa52409` |
-| [BUG-019 · 显式交接正文与真实文件名被按占位符过滤](regression/REG-001.md#bug-019) | Medium | Handoff | FIXED | REG-001 | [REG-003](regression/REG-003.md) 重开（连续 FAIL 1 次）；修复提交 `c6280aaf3a2de3bebdd105d283758573c8106f37`，待 Windows 回归（REG-004） |
+| [BUG-019 · 显式交接正文与真实文件名被按占位符过滤](regression/REG-001.md#bug-019) | Medium | Handoff | VERIFIED | REG-001 | 修复 `c6280aaf3a2de3bebdd105d283758573c8106f37`，[REG-004](regression/REG-004.md)，测试 `2a76b282a9ebe46b54af9989fc6a27fc840a8407` |
 
 ## REG-001 Windows 本地回归
 
@@ -277,3 +277,10 @@
 - **新增测试** `handoffs.test.ts`：无标记空白格式快照（SOLE 与 MIXED 两种显式文件清单、显式 `（未填写）` 正文）在 current/history 与状态更新后完整保留且只读不改写；占位符年代部分填充快照（仅文件清单有真实项、其余独占占位）仍读空。既有 BUG-007 旧空快照、BUG-019 新建往返用例保持通过。
 - **修复提交 / PR** `c6280aaf3a2de3bebdd105d283758573c8106f37`；[PR #4](https://github.com/lisonghua/AgentMemoryShare/pull/4)（`[Fix] RUN-001 validation issues`，目标 `main`；本台账回填提交在其后）。
 - **未验证风险** Windows 上 REG-004 需同时覆盖三类：旧空快照（`4b61bb9` 创建）、上一版已有显式同名内容（`3a0a2c7` 创建，SOLE/MIXED）、受测版新建同名内容。残余固有边界：无标记空白格式文件若四项清单全部显式填满（无空白章节），与占位符年代文件字节不可区分，独占占位项仍按旧语义读空；带标记新文件无此问题。
+
+## REG-004 Windows 本地回归
+
+- 2026-12-25 在 Windows 10 / PowerShell 5.1 实测。PR #4 分支 `arena/c855b816-agentmemoryshare`，完整测试 SHA `2a76b282a9ebe46b54af9989fc6a27fc840a8407`。
+- BUG-019 原始复现、current/history、状态更新、新建同名内容及已保存显式快照升级均通过。BUG-007 D05 和旧空快照升级通过。
+- `npm run build` 退出 0，`npm test` 为 162 通过、0 失败。10 个 Windows CLI 场景 PASS，无新 Bug。
+- [REG-004 报告](regression/REG-004.md) · [执行证据](regression/REG-004-logs/handoff-results.json)

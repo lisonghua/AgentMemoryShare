@@ -1,0 +1,13 @@
+{"command":"npm ci","start":"2026-12-25T17:23:21.3081971+08:00","end":"2026-12-25T17:23:24.5201533+08:00","exit":0,"log":"npm-ci.txt"}
+{"command":"npm run build","start":"2026-12-25T17:23:24.5828012+08:00","end":"2026-12-25T17:23:27.0229714+08:00","exit":0,"log":"npm-run-build.txt"}
+{"command":"npm test","start":"2026-12-25T17:23:27.0329164+08:00","end":"2026-12-25T17:23:33.4329103+08:00","exit":0,"log":"npm-test.txt"}
+{"command":"npm run build (9052789)","start":"2026-12-25T17:24:05.7658128+08:00","end":"2026-12-25T17:24:08.4152841+08:00","exit":0,"log":"intermediate-build.txt"}
+{"command":"node D:/tmp/agentmemoryshare-REG-004/handoff-probe.mjs","start":"2026-12-25T17:24:41.4202273+08:00","end":"2026-12-25T17:24:50.9322034+08:00","exit":1}
+{"command":"node D:/tmp/agentmemoryshare-REG-004/handoff-probe.mjs","start":"2026-12-25T17:25:15.2417069+08:00","end":"2026-12-25T17:25:27.4986716+08:00","exit":0,"probePathVerified":"D:/tmp/agentmemoryshare-REG-003/previous/dist/index.js"}
+{"command":"node D:/tmp/agentmemoryshare-REG-004/handoff-probe.mjs (full-list boundary)","start":"2026-12-25T17:26:04.1175141+08:00","end":"2026-12-25T17:26:18.7743333+08:00","exit":0}
+{"command":"node D:/tmp/agentmemoryshare-REG-004/handoff-probe.mjs (all-list explicit data from 3a0a2c7)","start":"2026-12-25T17:27:15.7511449+08:00","end":"2026-12-25T17:27:31.4558845+08:00","exit":1}
+{"command":"node D:/tmp/agentmemoryshare-REG-004/handoff-probe.mjs (producer and upgrade independently verified)","start":"2026-12-25T17:35:07.9794164+08:00","end":"2026-12-25T17:35:21.9304534+08:00","exit":1}
+{"command":"node D:/tmp/agentmemoryshare-REG-004/handoff-probe.mjs (full-list upgrade source verified as 3a0a2c7)","start":"2026-12-25T17:35:59.6808165+08:00","end":"2026-12-25T17:36:13.9257941+08:00","exit":0}
+{"command":"node D:/tmp/agentmemoryshare-REG-004/handoff-probe.mjs (unmarked explicit full-list provenance boundary)","start":"2026-12-25T17:37:04.9092230+08:00","end":"2026-12-25T17:37:20.0531601+08:00","exit":1}
+{"command":"node handoff-probe.mjs (unmarked explicit full-list provenance boundary)","start":"2026-12-25T17:37:38.0320194+08:00","end":"2026-12-25T17:37:54.7382405+08:00","exit":1}
+{"command":"node D:/tmp/agentmemoryshare-REG-004/handoff-probe.mjs (final version-marked snapshot run)","start":"2026-12-25T17:39:57.3448191+08:00","end":"2026-12-25T17:40:13.8166359+08:00","exit":0}

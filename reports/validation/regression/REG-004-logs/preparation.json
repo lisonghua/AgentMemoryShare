@@ -1,0 +1,35 @@
+{
+  "branch": "arena/c855b816-agentmemoryshare",
+  "tested": "2a76b282a9ebe46b54af9989fc6a27fc840a8407",
+  "repair": "c6280aaf3a2de3bebdd105d283758573c8106f37",
+  "pr": {
+    "number": 4,
+    "state": "open",
+    "merged": false,
+    "head": "2a76b282a9ebe46b54af9989fc6a27fc840a8407"
+  },
+  "startingMain": "a8347a8a4bfdf8369bebae9675586d0cc8672cda",
+  "repairWorktreeStart": "15f6787171db2d500f56f04066badabeea394755",
+  "environment": {
+    "os": "Windows 10 build 19045 x64",
+    "filesystem": "D: NTFS",
+    "powershell": "5.1.19041.6456",
+    "node": "v24.21.0",
+    "npm": "11.19.0",
+    "git": "2.55.0.windows.4",
+    "npmRegistry": "https://registry.npmmirror.com/"
+  },
+  "initialWorktreesClean": true,
+  "summary": {
+    "originalBugs": [
+      "BUG-007 passed",
+      "BUG-019 passed"
+    ],
+    "newBugs": 0,
+    "automaticTests": "162 pass, 0 fail, 0 skipped"
+  },
+  "notes": [
+    "The first harness invocation used a previous CLI path that did not exist. It was corrected to the built 3a0a2c7 worktree and all final outputs were regenerated.",
+    "An early full-list boundary trial used 9052789, whose handoff snapshots already carry formatVersion 2. It was not used as migration evidence. The final failing scenario was produced by 3a0a2c7, confirmed by CLI reads, and rerun on Windows."
+  ]
+}
