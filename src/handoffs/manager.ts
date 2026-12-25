@@ -22,6 +22,20 @@ import type { AgentmemoryPaths } from '../agentmemory/paths.js';
 const FRONTMATTER_BLOCK = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/;
 const FRONTMATTER_OPEN = /^---[ \t]*(?:\r?\n|$)/;
 
+/**
+ * Snapshot format versions. Version 1 (unmarked) serializers encoded an
+ * empty list as a lone `- （暂无）` item and an empty state as `（未填写）`.
+ * Version 2 serializers write empty sections blank and record
+ * `formatVersion: 2` in the frontmatter, so a real item or narrative that
+ * happens to equal the old placeholder text round-trips literally
+ * (BUG-019) while pre-versioning snapshots keep reading as empty
+ * (BUG-007, reopened by REG-002). Without the marker the two encodings are
+ * byte-identical and cannot be told apart, hence the version field.
+ */
+const HANDOFF_FORMAT_VERSION = 2;
+const LEGACY_EMPTY_STATE = '（未填写）';
+const LEGACY_EMPTY_ITEMS = new Set(['（暂无）', '(暂无)']);
+
 function splitFrontmatter(markdown: string): { frontmatter: string | null; body: string } {
   const text = markdown.startsWith('\uFEFF') ? markdown.slice(1) : markdown;
   const m = text.match(FRONTMATTER_BLOCK);
@@ -70,7 +84,7 @@ function stripInlineQuotes(s: string): string {
   return t;
 }
 
-function parseSections(body: string): HandoffSections {
+function parseSections(body: string, legacyPlaceholders: boolean): HandoffSections {
   const sections: HandoffSections = { currentState: '', completed: [], open: [], files: [], next: [] };
   if (!body.trim()) return sections;
   const lines = body.split(/\r?\n/);
@@ -81,9 +95,18 @@ function parseSections(body: string): HandoffSections {
     if (!currentKey) return;
     const joined = currentBuffer.join('\n').trim();
     if (currentKey === 'currentState') {
-      sections.currentState = joined;
+      // Legacy (pre-formatVersion) snapshots encoded an unset state as the
+      // lone placeholder narrative; read it back as empty. Versioned
+      // snapshots keep the literal text (BUG-019).
+      sections.currentState = legacyPlaceholders && joined === LEGACY_EMPTY_STATE ? '' : joined;
     } else {
-      sections[currentKey] = parseListItems(joined);
+      const items = parseListItems(joined);
+      // Legacy empty sections contain exactly one placeholder item. Only
+      // the lone-placeholder shape is remapped: a placeholder among other
+      // items in a legacy file is a real item (explicit input to an old
+      // serializer) and must not be dropped.
+      sections[currentKey] =
+        legacyPlaceholders && items.length === 1 && LEGACY_EMPTY_ITEMS.has(items[0]) ? [] : items;
     }
     currentBuffer = [];
   };
@@ -131,10 +154,10 @@ function fmtList(items: string[] | undefined): string {
   // placeholder item: any placeholder text written into the file would be
   // indistinguishable from a real item with that name when read back
   // (BUG-019). Human-facing placeholders belong to the CLI/MCP text
-  // renderers, which already substitute them for empty arrays.
-  // (Files written by older serializers may contain the placeholder item;
-  // it now reads back as a real item rather than being silently dropped,
-  // so no data is ever lost on upgrade.)
+  // renderers, which already substitute them for empty arrays. Snapshots
+  // written here carry `formatVersion: 2` (see fmtFrontmatter) so the
+  // parser can safely treat placeholder-identical items literally, while
+  // unmarked legacy snapshots with a lone placeholder still read as [].
   if (!items || items.length === 0) return '';
   return items.slice(0, HANDOFF_MAX_SECTION_ITEMS).map((it) => `- ${it}`).join('\n');
 }
@@ -149,6 +172,7 @@ function fmtFrontmatter(fm: {
   const lines = [
     '---',
     `agent: ${fm.agent}`,
+    `formatVersion: ${HANDOFF_FORMAT_VERSION}`,
     ...(fm.createdFrom ? [`createdFrom: ${fm.createdFrom}`] : []),
     `timestamp: "${fm.timestamp}"`,
     ...(fm.tasks && fm.tasks.length ? [`tasks: [${fm.tasks.join(', ')}]`] : []),
@@ -165,6 +189,8 @@ function serializeHandoff(record: HandoffRecord): string {
     '## 当前状态',
     // An empty state renders blank for the same reason as fmtList (BUG-019):
     // a real narrative of exactly '（未填写）' must round-trip verbatim.
+    // The formatVersion marker (fmtFrontmatter) is what lets the parser
+    // tell that apart from a legacy snapshot's empty-state placeholder.
     sections.currentState.slice(0, HANDOFF_MAX_SECTION_CHARS),
     '',
     '## 已完成',
@@ -192,7 +218,9 @@ function parseHandoffMarkdown(markdown: string, file: string): HandoffRecord {
   } catch (err) {
     throw new Error(`Malformed handoff snapshot in ${file}: ${(err as Error).message}`);
   }
-  const sections = parseSections(body);
+  const versionRaw = typeof fm.formatVersion === 'string' ? Number(fm.formatVersion) : NaN;
+  const legacyPlaceholders = !(Number.isFinite(versionRaw) && versionRaw >= HANDOFF_FORMAT_VERSION);
+  const sections = parseSections(body, legacyPlaceholders);
   const tasksRaw = fm.tasks;
   return {
     agent: typeof fm.agent === 'string' ? fm.agent : 'unknown',

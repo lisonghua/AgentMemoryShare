@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AgentmemoryStore } from '../agentmemory/index.js';
@@ -231,5 +231,104 @@ test('BUG-019: explicit content identical to the old placeholders round-trips ve
       readFileSync(join(dir, '.agentmemory', 'handoffs', 'current.md'), 'utf8'),
       /^- （暂无）$/m,
     );
+  } finally { cleanup(dir); }
+});
+
+const LEGACY_EMPTY_SNAPSHOT = [
+  '---',
+  'agent: codex',
+  'timestamp: "2026-12-25T08:16:14.179Z"',
+  'status: "in-progress"',
+  '---',
+  '',
+  '## 当前状态',
+  '（未填写）',
+  '',
+  '## 已完成',
+  '- （暂无）',
+  '',
+  '## 未完成',
+  '- （暂无）',
+  '',
+  '## 修改文件',
+  '- （暂无）',
+  '',
+  '## 下一步',
+  '- （暂无）',
+  '',
+].join('\n');
+
+test('BUG-007 (REG-002): legacy snapshot with placeholder-encoded empties still reads as empty after upgrade', () => {
+  const { store, dir } = fresh();
+  try {
+    const hoDir = join(dir, '.agentmemory', 'handoffs');
+    const histDir = join(hoDir, 'history');
+    mkdirSync(histDir, { recursive: true });
+    writeFileSync(join(hoDir, 'current.md'), LEGACY_EMPTY_SNAPSHOT);
+    writeFileSync(join(histDir, '2026-12-25T08-16-14-179Z.md'), LEGACY_EMPTY_SNAPSHOT);
+
+    const h = store.handoffs.read();
+    assert.ok(h);
+    assert.equal(h.sections.currentState, '');
+    assert.deepEqual(h.sections.completed, []);
+    assert.deepEqual(h.sections.open, []);
+    assert.deepEqual(h.sections.files, []);
+    assert.deepEqual(h.sections.next, []);
+
+    const history = store.handoffs.history(10);
+    assert.equal(history.length, 1);
+    assert.equal(history[0].sections.currentState, '');
+    assert.deepEqual(history[0].sections.completed, []);
+    assert.deepEqual(history[0].sections.files, []);
+
+    // A status-only update re-serializes as the new format and stays empty.
+    store.handoffs.update({ status: 'paused' });
+    const after = store.handoffs.read();
+    assert.ok(after);
+    assert.equal(after.sections.currentState, '');
+    assert.deepEqual(after.sections.completed, []);
+    assert.deepEqual(after.sections.files, []);
+    const text = readFileSync(join(hoDir, 'current.md'), 'utf8');
+    assert.match(text, /^formatVersion: 2$/m);
+    assert.ok(!text.includes('- （暂无）'), text);
+  } finally { cleanup(dir); }
+});
+
+test('BUG-007/BUG-019 boundary: legacy placeholder among real items is kept; new sole placeholder item round-trips', () => {
+  const { store, dir } = fresh();
+  try {
+    const hoDir = join(dir, '.agentmemory', 'handoffs');
+    mkdirSync(hoDir, { recursive: true });
+    // A legacy file whose list has a placeholder-named real item alongside
+    // other items (explicit input to an old serializer): no data loss.
+    const legacyMixed = [
+      '---',
+      'agent: codex',
+      'timestamp: "2026-12-25T08:16:14.179Z"',
+      'status: "in-progress"',
+      '---',
+      '',
+      '## 当前状态',
+      'working',
+      '',
+      '## 已完成',
+      '- （暂无）',
+      '- docs/keep.txt',
+      '',
+    ].join('\n');
+    writeFileSync(join(hoDir, 'current.md'), legacyMixed);
+    const legacy = store.handoffs.read();
+    assert.ok(legacy);
+    assert.deepEqual(legacy.sections.completed, ['（暂无）', 'docs/keep.txt']);
+
+    // A sole placeholder-named item created by the current serializer is
+    // version-marked and round-trips literally (unlike the legacy encoding).
+    store.handoffs.create({ agent: 'codex', currentState: 'x', files: ['（暂无）'] });
+    const created = store.handoffs.read();
+    assert.ok(created);
+    assert.deepEqual(created.sections.files, ['（暂无）']);
+    assert.match(readFileSync(join(hoDir, 'current.md'), 'utf8'), /^formatVersion: 2$/m);
+    const history = store.handoffs.history(10);
+    assert.deepEqual(history[0].sections.files, ['（暂无）']);
   } finally { cleanup(dir); }
 });
