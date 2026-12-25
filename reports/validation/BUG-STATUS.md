@@ -10,7 +10,7 @@
 | [BUG-004 · Task 通过 update 取消后保留领取人](test-runs/RUN-001/defects.md#bug-004) | Medium | Task | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
 | [BUG-005 · Handoff 更新状态时覆盖 frontmatter 损坏的当前快照](test-runs/RUN-001/defects.md#bug-005) | Medium | Handoff | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
 | [BUG-006 · Handoff 对合法 Markdown 叙述静默截断二级标题以下的内容](test-runs/RUN-001/defects.md#bug-006) | Medium | Handoff | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
-| [BUG-007 · Handoff 空清单变为含人类占位符的业务数据](test-runs/RUN-001/defects.md#bug-007) | Low | Handoff | OPEN | RUN-001 | [REG-002](regression/REG-002.md)，`3a0a2c77857c7caa0a94b9c7df112af25aa52409` 上旧空清单重新读为占位项，关联 BUG-019，连续 FAIL 1 次 |
+| [BUG-007 · Handoff 空清单变为含人类占位符的业务数据](test-runs/RUN-001/defects.md#bug-007) | Low | Handoff | FIXED | RUN-001 | [REG-002](regression/REG-002.md) 重开（连续 FAIL 1 次）；修复提交 `e1744802320d2cf7fe1be466599172a9995fadba`，待 Windows 回归（REG-003） |
 | [BUG-008 · 不同所有者可同时获得同一目标的活动锁](test-runs/RUN-001/defects.md#bug-008) | High | Lock | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
 | [BUG-009 · Lock 查不到同一 Windows 文件的大小写或分隔符变体](test-runs/RUN-001/defects.md#bug-009) | Medium | Lock / Windows | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
 | [BUG-010 · MCP 接受 jsonrpc 版本无效的请求](test-runs/RUN-001/defects.md#bug-010) | Low | MCP / JSON-RPC | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
@@ -136,6 +136,7 @@
 - **新增测试** `handoffs.test.ts` BUG-007：新建与状态更新后 current/history 四项均为 `[]`。
 - **未验证风险** 字面项 `（暂无）` 本身成为保留占位符（取舍见代码注释）。
 - **后续修正（REG-001/BUG-019）**：上述保留占位符取舍被扩展测试证实会误删显式真实内容，已改用空白渲染并移除解析过滤，见上方“REG-001 后续修复”；本节其余 007 修复结论不变（REG-001 已 VERIFIED）。
+- **再次修正（REG-002）**：上述空白渲染使旧序列化空占位行（`- （暂无）`）在升级后被读为业务项，REG-002 将本 Bug 重开为 OPEN（连续 FAIL 1 次）；已通过 frontmatter `formatVersion` 标记区分新旧格式恢复旧快照空值语义，见文末“REG-002 后续修复”节。
 
 <a name="fix-bug-008"></a>
 
@@ -244,3 +245,19 @@
 - BUG-018、BUG-019 的原始复现和 Windows 验收全部通过，更新为 VERIFIED。真实 BACKUP-CRASH、H04/H05、活动 writer 保护、D05 空清单和 D06 显式同名内容均通过。Windows `npm run build` 退出 0，`npm test` 158 通过、0 失败。
 - 本轮整体 FAIL。旧快照升级后，原本为空的四个交接清单被读为 `["（暂无）"]`，仅更新状态后仍复现。恢复 BUG-007 为 OPEN，关联 BUG-019，连续 FAIL 1 次。等待 Arena 在本 PR 继续修复。
 - [完整 REG-002 报告](regression/REG-002.md) · [逐命令脱敏证据](regression/REG-002-logs/inventory.json)
+
+## REG-002 后续修复（Arena，BUG-007 待 Windows 回归）
+
+- **来源** [REG-002](regression/REG-002.md)：BUG-018、BUG-019 在 Windows 上 PASS 并更新为 VERIFIED（本台账上表历史行不变）；整体 FAIL 仅因 BUG-007 旧快照升级兼容性回归（连续 FAIL 1 次，非 3 次停机阈值）。G13 仍 BLOCKED（缺少已登录模型会话），本轮未重跑、状态不变。
+- **环境与实际执行** Arena Linux 沙箱，Node.js v22.22.3，npm 10.9.8。`npm ci` 成功 → `npm run build` 成功 → `npm test` **160 通过 / 0 失败**（158 项既有 + 2 项新增）；并以 CLI 按 REG-002 夹具序列云端复验：旧版字节快照读/history 为空、只读不改写、状态更新后仍为空且文件升级为新格式，BUG-019 D06 显式内容与 D05 新空清单均保持正确（云端环境验证通过，Windows 本地回归待验证）。
+
+<a name="fix-bug-007-reg002"></a>
+
+### BUG-007（REG-002 重开）— 旧快照升级后空清单重现占位符业务项（FIXED，待 REG-003）
+
+- **根因** BUG-019 修复将空清单改为空白渲染且解析不再过滤占位符，但旧序列化写出的空清单是独占一行的 `- （暂无）`、空状态是 `（未填写）`；新旧两种编码字节相同，解析无法区分“旧自动占位”与“新真实同名内容”，旧快照升级后四个空清单被读为 `["（暂无）"]`，状态更新沿用错误数据。
+- **修复** 引入格式版本标记根治歧义：新序列化在 frontmatter 写 `formatVersion: 2` 且空章节空白；解析时带标记文件按字面读取（BUG-019 显式同名正文/单项/多项完整往返），无标记旧文件恢复旧语义——独占占位项的清单读为 `[]`、独占 `（未填写）` 的状态读为 `''`，而占位文本与真实项并存的旧清单保持原样不丢数据。旧版解析器忽略未知 frontmatter 键，降级读取新文件不受影响。
+- **修改文件** `src/handoffs/manager.ts`。
+- **新增测试** `handoffs.test.ts`：REG-002 原始旧快照字节在 current/history 读为空、只读不改写、状态更新后仍为空且文件含 `formatVersion: 2`；旧文件占位项与真实项并存时不丢数据；新序列化单项显式 `（暂无）` 往返。既有 BUG-007（新空清单 `[]`）与 BUG-019（显式同名全程往返）用例保持通过。
+- **修复提交 / PR** `e1744802320d2cf7fe1be466599172a9995fadba`；[PR #4](https://github.com/lisonghua/AgentMemoryShare/pull/4)（`[Fix] RUN-001 validation issues`，目标 `main`；本台账回填提交在其后）。
+- **未验证风险** Windows 上 REG-003 需复测：旧 CLI（`4b61bb9`）创建空快照 → 新版读/history/状态更新仍为空；D05 新空清单；D06 显式同名内容（含正文）往返。由 `b3454c4` 新空白格式写入且未带标记的单项显式占位文件与旧空占位字节不可区分，按旧语义读空，此为无标记格式的固有边界（带标记新文件无此问题）。
