@@ -21,8 +21,8 @@
 | [BUG-015 · Codex 安装忽略显式 CODEX_HOME](test-runs/RUN-001/defects.md#bug-015) | Medium | Codex 配置定位 | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
 | [BUG-016 · 强制结束写入进程后下一次写入未清理遗留临时文件](test-runs/RUN-001/defects.md#bug-016) | Low | Memory / Windows | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
 | [BUG-017 · 临时文件被 Windows 句柄占用时，更新失败并删除原记忆](test-runs/RUN-001/defects.md#bug-017) | High | Memory / Windows | VERIFIED | RUN-001 | [REG-001](regression/REG-001.md)，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
-| [BUG-018 · 崩溃恢复时清理掉唯一原文备份](regression/REG-001.md#bug-018) | High | Memory / Windows | OPEN | REG-001 | 关联 BUG-016/017，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
-| [BUG-019 · 显式交接正文与真实文件名被按占位符过滤](regression/REG-001.md#bug-019) | Medium | Handoff | OPEN | REG-001 | 关联 BUG-007，测试 Commit `580996d3496afda7603d6c2f1ff97cb458dd83e1` |
+| [BUG-018 · 崩溃恢复时清理掉唯一原文备份](regression/REG-001.md#bug-018) | High | Memory / Windows | FIXED | REG-001 | [REG-001](regression/REG-001.md) 发现；修复提交 `b3454c4dcd7c90a8678eec641f7a203853eb1a4e`，待 Windows 回归（REG-002） |
+| [BUG-019 · 显式交接正文与真实文件名被按占位符过滤](regression/REG-001.md#bug-019) | Medium | Handoff | FIXED | REG-001 | [REG-001](regression/REG-001.md) 发现；修复提交 `b3454c4dcd7c90a8678eec641f7a203853eb1a4e`，待 Windows 回归（REG-002） |
 
 ## REG-001 Windows 本地回归
 
@@ -30,6 +30,34 @@
 - BUG-001～BUG-017 原始复现及对应修复验收全部 PASS，17 项更新为 VERIFIED。最终 `npm run build` 退出 0，`npm test` 为 154 通过、0 失败。
 - 本轮整体 FAIL。扩展测试发现 BUG-018、BUG-019 两个独立问题，均为 OPEN，等待 Arena 在同一分支继续修复。G13 真实模型会话自动生命周期仍为 BLOCKED，缺少隔离登录及模型会话。
 - 逐项复现、退出码、版本对照、真实 Windows 句柄及进程证据见 [REG-001](regression/REG-001.md)。下方保留 Arena 提交修复时的历史记录。
+
+## REG-001 后续修复（Arena，BUG-018/019 待 Windows 回归）
+
+- **来源** [REG-001](regression/REG-001.md)：BUG-001～017 全部 Windows VERIFIED（本台账上表历史行不变）；整体 FAIL 仅因扩展测试发现的新 Bug BUG-018、BUG-019。G13 仍 BLOCKED（缺少已登录模型会话触发 PreCompact/Stop/SessionEnd），非代码缺陷，云端不可验证，保持 BLOCKED 不变。
+- **环境与实际执行** Arena Linux 沙箱，Node.js v22.22.3，npm 10.9.8。`npm ci` 成功 → `npm run build` 成功 → `npm test` **158 通过 / 0 失败**（154 项既有 + 4 项新增）；BUG-018 新增子进程强杀用例连跑 3 次均通过；两项均以 CLI 手工复现原夹具序列验证（云端环境验证通过，Windows 本地回归待验证）。
+- **修复代码提交 SHA / PR**：`b3454c4dcd7c90a8678eec641f7a203853eb1a4e`；[PR #4](https://github.com/lisonghua/AgentMemoryShare/pull/4)（`[Fix] RUN-001 validation issues`，目标 `main`；本台账回填提交在其后）。
+
+<a name="fix-bug-018"></a>
+
+### BUG-018 — 崩溃恢复时清理掉唯一原文备份（FIXED，待 REG-002）
+
+- **根因** BUG-017 的回退协议在 rename(tmp→目标）失败时先把目标移为 `.bak`；写入进程若在此窗口被强杀，`.bak` 即目标的唯一副本。BUG-016 修复引入的孤儿清扫却把死 pid 的 `.bak` 与 `.tmp` 一视同仁直接删除，下次写入获取锁时遂删掉唯一原文。
+- **修复** `cleanupStaleTempFiles` 区分来源：死 pid 的 `.bak` 若目标缺失则**恢复**（rename 回目标路径）而非删除，恢复失败时原样保留备份；仅当目标已存在（替换已落地）时才删除冗余备份。活 pid 文件仍全部保留。恢复在取 store 锁时发生，故下次 mutation 读取前原文已就位（只读 get 不触发恢复，符合 REG-001 验收的“下次写入安全恢复”）。
+- **修改文件** `src/file-utils.ts`。
+- **新增测试** `file-utils.test.ts`：死 pid bak 在目标缺失时恢复/目标存在时删除/活 pid bak 不动；子进程夹具真实强杀完成于 backup 移动后的写入者，清理后原文逐字节恢复且无残留。`store.test.ts`：崩溃后状态经下一次 mutation 恢复原文、随后 update 成功。
+- **修复提交**：`b3454c4dcd7c90a8678eec641f7a203853eb1a4e`（与 BUG-019 同一提交），PR [#4](https://github.com/lisonghua/AgentMemoryShare/pull/4)。
+- **未验证风险** Windows 上真实 FileShare.Read 句柄 + 强杀时序（BACKUP-CRASH 两轮）待 REG-002 复测；pid 被复用时仍保守保留。
+
+<a name="fix-bug-019"></a>
+
+### BUG-019 — 显式交接正文与真实文件名被按占位符过滤（FIXED，待 REG-002）
+
+- **根因** BUG-007 修复把序列化占位符 `（暂无）`/`（未填写）` 当作解析过滤条件，而文件格式中“空清单占位项”与“真实项同名”字节不可区分，显式真实输入被静默丢弃。
+- **修复** 改为无歧义序列化：空清单渲染为空白章节、空状态渲染为空白，人类占位符仅保留在 CLI/MCP 文本渲染层（空数组时显示）；解析不再过滤任何占位符文本。旧序列化写出的占位项文件今后会被读为真实项（不丢数据），状态更新仍原样保留。
+- **修改文件** `src/handoffs/manager.ts`。
+- **新增测试** `handoffs.test.ts`：显式 `（未填写）`/`（暂无）`/`(暂无)` 在 create/read/history/status-only update 全程往返；BUG-007 用例补断言文件不再含 `- （暂无）` 行且空读仍为 `[]`。
+- **修复提交**：`b3454c4dcd7c90a8678eec641f7a203853eb1a4e`（与 BUG-018 同一提交），PR [#4](https://github.com/lisonghua/AgentMemoryShare/pull/4)。
+- **未验证风险** 无提交流程变化；本地请按 D05（空）与 D06（显式同名）双场景回归。
 
 ## RUN-001 云端修复记录（Arena，待 Windows 本地回归）
 
@@ -107,6 +135,7 @@
 - **修改文件** `src/handoffs/manager.ts`。
 - **新增测试** `handoffs.test.ts` BUG-007：新建与状态更新后 current/history 四项均为 `[]`。
 - **未验证风险** 字面项 `（暂无）` 本身成为保留占位符（取舍见代码注释）。
+- **后续修正（REG-001/BUG-019）**：上述保留占位符取舍被扩展测试证实会误删显式真实内容，已改用空白渲染并移除解析过滤，见上方“REG-001 后续修复”；本节其余 007 修复结论不变（REG-001 已 VERIFIED）。
 
 <a name="fix-bug-008"></a>
 
@@ -197,6 +226,7 @@
 - **修改文件** `src/file-utils.ts`、`src/lib.ts`（导出 `cleanupStaleTempFiles`）。
 - **新增测试** `file-utils.test.ts` BUG-016（单元、嵌套目录、活/死 pid、无关文件）及 `store.test.ts` 集成场景（update 成功、死遗留被清、活临时保留、内容正确）。
 - **未验证风险** Windows 上“杀进程→下次写入”真实时点（H04）待本地回归；pid 被复用的极端情形采取保守保留。
+- **后续修正（REG-001/BUG-018）**：清扫 `.bak` 时误删唯一原文备份，已改为“目标缺失则恢复、目标存在才删除”，见上方“REG-001 后续修复”；H04 原场景在 REG-001 已 VERIFIED。
 
 <a name="fix-bug-017"></a>
 
