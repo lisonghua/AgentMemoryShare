@@ -1,24 +1,60 @@
-# Windows 本地验证
+# Windows 本地验证与报告
 
-## 编号和提交
+[公共协作规则](../../AGENTS.md) · [Arena 修复规则](../../ARENA.md) · [Bug 台账](BUG-STATUS.md)
 
-每轮测试使用一个未使用的递增编号（如 `RUN-001`）。首次与后续全量测试放在 `test-runs/RUN-xxx/`，单缺陷回归放在 `regression/BUG-xxx/RUN-xxx/`，编号在两个目录间共用。报告保留被测 Commit SHA、环境、命令、实际时间、退出码、结果和脱敏日志。旧报告保留原样。
+## 目录与编号
 
-首次发现或重现的新缺陷登记到 [BUG-STATUS.md](BUG-STATUS.md)。重复症状经确认属于同一缺陷时沿用原 BUG 编号。每次报告只提交本轮新增报告、必要的台账变更及脱敏证据。优先推送到 GitHub `main`。如受分支保护，使用报告分支和指向 `main` 的 PR。GitHub 保存交接和后续修复链接。
+```text
+reports/
+└── validation/
+    ├── README.md
+    ├── BUG-STATUS.md
+    ├── test-runs/
+    │   └── RUN-001/
+    │       ├── test-report.md
+    │       └── logs/
+    └── regression/
+        └── REG-001.md
+```
 
-## 状态定义
+- `RUN-001`、`RUN-002` 等用于首次测试和独立的后续全量验证，每次新建 `test-runs/RUN-xxx/test-report.md`，可附 `defects.md`、脱敏日志及其他证据。
+- `REG-001`、`REG-002` 等用于修复 PR 的本地回归，每次新建 `regression/REG-xxx.md`。同一报告覆盖多个 Bug 时，逐项记录结果和原始 RUN。附加证据可放在同目录的 `REG-xxx-logs/`。
+- `BUG-001`、`BUG-002` 等用于独立缺陷。同一缺陷跨测试、修复和回归沿用首次编号。
+- 三类编号分别递增，各自全仓唯一。分配前检查已有文件、台账及正在交接的相关分支或 PR。提交前核对是否撞号，撞号只调整本轮尚未交接的新记录及其引用。历史报告及编号保留原样。旧规范中的 `regression/BUG-xxx/RUN-xxx/` 属于历史路径，新增修复回归使用 REG。
 
-| 状态 | 含义 |
-| --- | --- |
-| OPEN | 等待修复 |
-| INVESTIGATING | Arena 正在分析 |
-| FIXED | Arena 已提交代码，尚未通过本地回归 |
-| VERIFIED | 本地 Windows 回归已通过 |
-| BLOCKED | 缺少复现条件或依赖，台账记录原因 |
-| WONTFIX | 已明确决定不修复，台账记录原因 |
+## 测试命令
 
-## 职责与关闭条件
+在真实 Windows 环境从仓库根目录执行。先确认干净的被测工作区、目标分支与完整 SHA，并记录 PowerShell 或 cmd 版本及 Node.js、npm 版本。
 
-本地 Agent 在 Windows 上执行用例，记录预期、实际结果、日志和验收标准，并验证 Arena 提交的修复。Arena Agent 通过 GitHub 接收报告，分析和修复缺陷，关联 BUG 编号与修复 Commit 或 PR，然后将状态更新为 `FIXED`。
+```powershell
+git status --short --branch
+git rev-parse HEAD
+node --version
+npm --version
+npm ci
+npm run build
+npm test
+```
 
-本地 Agent 使用新的 RUN 编号，在修复提交上重新执行原复现步骤及相关回归用例。只有实测满足验收标准后，才把台账标记为 `VERIFIED`，并在台账链接回归报告和修复提交。回归仍失败时附证据并恢复 `OPEN`，缺少条件时说明原因并标记 `BLOCKED`。
+`npm ci`、`npm run build`、`npm test` 与仓库 CI 一致。依赖已按当前锁文件安装时可复用并记录。按原始缺陷步骤执行必要的 CLI、MCP 或实际 Agent 客户端检查。用到 `npm run clean` 时，将其作为相关缺陷的复现命令记录，详见 [BUG-001](test-runs/RUN-001/defects.md#bug-001)。自动化构建和测试不能代替 Windows 实测。
+
+## RUN 报告字段
+
+- RUN 编号、测试时间及时区，操作系统和版本，Shell、Node.js、npm 版本及相关客户端版本。
+- Git 分支及完整被测 SHA，测试范围和执行命令。逐项记录执行时间、退出码（如适用）、预期、实际结果和 `PASS` / `FAIL` / `BLOCKED`。
+- 本轮结论、日志或证据位置。记录发现的问题及其 Bug ID，链接台账和复现、验收详情。
+
+## REG 报告字段
+
+- REG 编号、回归时间及环境（与 RUN 同口径）、原始 RUN 编号和对应 Bug ID，链接原始报告及验收标准。
+- 修复 PR 地址、修复分支、完整修复 SHA 和完整被测 SHA。两者不同时记录原因。生成报告的提交 SHA 不作为被测 SHA。
+- 原始复现步骤及验收标准，执行的命令和退出码，实际表现及证据位置。
+- 回归结果、自动化测试结果（含新增测试和完整 `npm test`）、构建结果、Windows 实测结果、每个 Bug 的 `PASS` / `FAIL` / `BLOCKED` 及后续处理建议。未执行项注明原因。
+
+## 结果与 GitHub 交接
+
+- `PASS` 表示必测项均完成且符合预期。修复回归还需通过原始复现和验收、构建及完整测试。
+- `FAIL` 表示执行后发现至少一项实质失败。记录失败项及任何受阻项。原缺陷仍存在时恢复 `OPEN`，独立的新问题分配新 Bug ID。
+- `BLOCKED` 表示缺少修复提交、环境或其他必要条件，无法给出通过结论且无实测失败证据。记录缺项、已完成的检查和下一步。日常回归先核对尚未 `VERIFIED` 的条目。没有可回归修复的在处理清单注明阻塞原因，保留原台账状态，已明确决定不修复的记录 `WONTFIX` 决策，需要恢复回归时由用户重新开启。
+- 初次 RUN 仅提交本轮新增报告、必要的台账更新及脱敏证据，按仓库权限交接到 GitHub。允许直接提交报告时可用 `main`，受分支保护时使用报告分支和指向 `main` 的 PR。
+- 任何已执行的 PR 回归均新建 REG，并将报告和台账更新提交到对应修复 PR 分支。按 [台账状态规则](BUG-STATUS.md#状态定义) 更新状态。回归通过的 PR 交用户审查合并。
