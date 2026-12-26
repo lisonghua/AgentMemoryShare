@@ -1,0 +1,246 @@
+[
+  {
+    "id": "H02",
+    "title": "Windows ACL write denial and recovery",
+    "status": "PASS",
+    "detail": "Explicit NTFS write denial produced a CLI failure with no memory or lock residue; retry succeeded after removing fixture ACL.",
+    "started": "2026-12-25T03:05:42.073Z",
+    "ended": "2026-12-25T03:05:43.408Z",
+    "evidence": [
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"init\" \"--root\" \"<FIXTURE>\\\\acl fixture\"",
+        "started": "2026-12-25T03:05:42.075Z",
+        "ended": "2026-12-25T03:05:42.218Z",
+        "exit": 0,
+        "stdout": "Initialized memory store at <FIXTURE>\\acl fixture\\.memory",
+        "stderr": ""
+      },
+      {
+        "command": "powershell.exe -NoLogo -NoProfile -NonInteractive (script below)",
+        "started": "2026-12-25T03:05:42.218Z",
+        "ended": "2026-12-25T03:05:42.720Z",
+        "exit": 0,
+        "stdout": "processed file: <FIXTURE>\\acl fixture\\.memory\r\nSuccessfully processed 1 files; Failed processing 0 files",
+        "stderr": "",
+        "script": "$ErrorActionPreference = 'Stop'\n$sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value\n$store = '<FIXTURE>\\acl fixture\\.memory'\n& icacls.exe $store /deny (\"*\" + $sid + \":(WD)\")\nexit $LASTEXITCODE"
+      },
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"add\" \"ACL fixture\" \"-c\" \"Fixture write should fail\" \"--root\" \"<FIXTURE>\\\\acl fixture\"",
+        "started": "2026-12-25T03:05:42.720Z",
+        "ended": "2026-12-25T03:05:42.856Z",
+        "exit": 1,
+        "stdout": "",
+        "stderr": "[ams] add: EPERM: operation not permitted, open '<FIXTURE>\\acl fixture\\.memory\\.store.lock.20416.8d2d60d199b5.tmp'"
+      },
+      {
+        "command": "powershell.exe -NoLogo -NoProfile -NonInteractive (script below)",
+        "started": "2026-12-25T03:05:42.857Z",
+        "ended": "2026-12-25T03:05:43.228Z",
+        "exit": 0,
+        "stdout": "processed file: <FIXTURE>\\acl fixture\\.memory\r\nSuccessfully processed 1 files; Failed processing 0 files",
+        "stderr": "",
+        "script": "$ErrorActionPreference = 'Stop'\n$sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value\n& icacls.exe '<FIXTURE>\\acl fixture\\.memory' /remove:d (\"*\" + $sid)\nexit $LASTEXITCODE"
+      },
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"add\" \"ACL recovery\" \"--content\" \"Original fixture body\" \"--root\" \"<FIXTURE>\\\\acl fixture\"",
+        "started": "2026-12-25T03:05:43.228Z",
+        "ended": "2026-12-25T03:05:43.407Z",
+        "exit": 0,
+        "stdout": "Added memory acl-recovery\nmemories\\acl-recovery.md",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "id": "H03",
+    "title": "File sharing conflict on an existing target",
+    "status": "PASS",
+    "detail": "Windows denied replacement while a FileShare.Read handle was open; original remained byte-identical and retry passed.",
+    "started": "2026-12-25T03:05:43.408Z",
+    "ended": "2026-12-25T03:05:44.522Z",
+    "evidence": [
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"init\" \"--root\" \"<FIXTURE>\\\\target sharing\"",
+        "started": "2026-12-25T03:05:43.409Z",
+        "ended": "2026-12-25T03:05:43.570Z",
+        "exit": 0,
+        "stdout": "Initialized memory store at <FIXTURE>\\target sharing\\.memory",
+        "stderr": ""
+      },
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"add\" \"Locked title\" \"--content\" \"Original fixture body\" \"--root\" \"<FIXTURE>\\\\target sharing\"",
+        "started": "2026-12-25T03:05:43.570Z",
+        "ended": "2026-12-25T03:05:43.779Z",
+        "exit": 0,
+        "stdout": "Added memory locked-title\nmemories\\locked-title.md",
+        "stderr": ""
+      },
+      {
+        "originalSha256": "cf25028b871d0fbf4121a6e40afc5734e8225f940e0bf1516ca0e91f225bd629"
+      },
+      {
+        "command": "powershell.exe -NoLogo -NoProfile -NonInteractive (script below)",
+        "started": "2026-12-25T03:05:43.780Z",
+        "ended": "2026-12-25T03:05:44.341Z",
+        "exit": 1,
+        "stdout": "",
+        "stderr": "[ams] update: EPERM: operation not permitted, rename '<FIXTURE>\\target sharing\\.memory\\memories\\.locked-title.md.11536.af65103b7865.tmp' -> '<FIXTURE>\\target sharing\\.memory\\memories\\locked-title.md'",
+        "script": "$ErrorActionPreference = 'Stop'\n$file = [IO.File]::Open('<FIXTURE>\\target sharing\\.memory\\memories\\locked-title.md', [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)\ntry {\n  & 'node.exe' '<REPO>\\dist\\index.js' update 'locked-title' -c \"Fixture blocked update\" --root '<FIXTURE>\\target sharing'\n  exit $LASTEXITCODE\n} finally { $file.Dispose() }"
+      },
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"update\" \"locked-title\" \"-c\" \"Updated after releasing the OS handle.\" \"--root\" \"<FIXTURE>\\\\target sharing\"",
+        "started": "2026-12-25T03:05:44.342Z",
+        "ended": "2026-12-25T03:05:44.522Z",
+        "exit": 0,
+        "stdout": "Updated memory locked-title\nmemories\\locked-title.md",
+        "stderr": ""
+      }
+    ]
+  },
+  {
+    "id": "H04",
+    "title": "Forced termination after temp write and store-lock recovery",
+    "status": "PASS",
+    "detail": "Store lock recovered and a subsequent write cleaned the abandoned temp.",
+    "started": "2026-12-25T03:05:44.522Z",
+    "ended": "2026-12-25T03:05:45.381Z",
+    "evidence": [
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"init\" \"--root\" \"<FIXTURE>\\\\interrupt fixture\"",
+        "started": "2026-12-25T03:05:44.524Z",
+        "ended": "2026-12-25T03:05:44.716Z",
+        "exit": 0,
+        "stdout": "Initialized memory store at <FIXTURE>\\interrupt fixture\\.memory",
+        "stderr": ""
+      },
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"add\" \"Interrupt me\" \"--content\" \"Original fixture body\" \"--root\" \"<FIXTURE>\\\\interrupt fixture\"",
+        "started": "2026-12-25T03:05:44.716Z",
+        "ended": "2026-12-25T03:05:44.885Z",
+        "exit": 0,
+        "stdout": "Added memory interrupt-me\nmemories\\interrupt-me.md",
+        "stderr": ""
+      },
+      {
+        "originalSha256": "f9818d17312d857ae626886c06c52250483c29e4589a9a554686ad052d9869bc"
+      },
+      {
+        "command": "node --import <FIXTURE>/pause-write.mjs dist/index.js update ...; terminate at second fsync",
+        "started": "2026-12-25T03:05:44.886Z",
+        "ended": "2026-12-25T03:05:45.050Z",
+        "exit": null,
+        "stdout": "MEMORY_TEMP_SYNCED",
+        "stderr": "",
+        "signal": "SIGTERM"
+      },
+      {
+        "terminatedPid": 27420,
+        "terminatedPidAliveAfterClose": false,
+        "originalSha256AfterTermination": "f9818d17312d857ae626886c06c52250483c29e4589a9a554686ad052d9869bc"
+      },
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"update\" \"interrupt-me\" \"-c\" \"Write after real child process exit.\" \"--root\" \"<FIXTURE>\\\\interrupt fixture\"",
+        "started": "2026-12-25T03:05:45.051Z",
+        "ended": "2026-12-25T03:05:45.231Z",
+        "exit": 0,
+        "stdout": "Updated memory interrupt-me\nmemories\\interrupt-me.md",
+        "stderr": ""
+      },
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"get\" \"interrupt-me\" \"--json\" \"--root\" \"<FIXTURE>\\\\interrupt fixture\"",
+        "started": "2026-12-25T03:05:45.231Z",
+        "ended": "2026-12-25T03:05:45.380Z",
+        "exit": 0,
+        "stdout": "{\n  \"ok\": true,\n  \"data\": {\n    \"id\": \"interrupt-me\",\n    \"title\": \"Interrupt me\",\n    \"tags\": [],\n    \"created\": \"2026-12-25T03:05:44.862Z\",\n    \"updated\": \"2026-12-25T03:05:45.207Z\",\n    \"source\": \"cli\",\n    \"content\": \"Write after real child process exit.\",\n    \"file\": \"memories\\\\interrupt-me.md\"\n  }\n}",
+        "stderr": ""
+      },
+      {
+        "originalAfterKill": "byte-identical",
+        "writeAfterKill": "success",
+        "lockReclaimed": true,
+        "tempCountAfterRetry": 0
+      }
+    ]
+  },
+  {
+    "id": "H05",
+    "title": "Temporary-file sharing conflict must preserve original memory",
+    "status": "PASS",
+    "detail": "Two native EBUSY errors preserved original bytes and content. Update and get passed after releasing the source handle; no temp or backup remained.",
+    "started": "2026-12-25T03:05:45.381Z",
+    "ended": "2026-12-25T03:05:46.890Z",
+    "evidence": [
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"init\" \"--root\" \"<FIXTURE>\\\\source sharing\"",
+        "started": "2026-12-25T03:05:45.382Z",
+        "ended": "2026-12-25T03:05:45.537Z",
+        "exit": 0,
+        "stdout": "Initialized memory store at <FIXTURE>\\source sharing\\.memory",
+        "stderr": ""
+      },
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"add\" \"Sharing fixture\" \"--content\" \"Original fixture body\" \"--root\" \"<FIXTURE>\\\\source sharing\"",
+        "started": "2026-12-25T03:05:45.537Z",
+        "ended": "2026-12-25T03:05:45.718Z",
+        "exit": 0,
+        "stdout": "Added memory sharing-fixture\nmemories\\sharing-fixture.md",
+        "stderr": ""
+      },
+      {
+        "originalSha256": "7a86988dbf588e72a7581e5b9b670e15cf931bcd4e68c84174d9938ea42d9d74"
+      },
+      {
+        "command": "\"node.exe\" \"--import\" \"file:///<FIXTURE>/source%20sharing/pause-rename.mjs\" \"<REPO>\\\\dist\\\\index.js\" \"update\" \"sharing-fixture\" \"-c\" \"Fixture blocked update\" \"--root\" \"<FIXTURE>\\\\source sharing\"",
+        "started": "2026-12-25T03:05:45.735Z",
+        "ended": "2026-12-25T03:05:46.340Z",
+        "exit": 1,
+        "stdout": "",
+        "stderr": "Native rename: EBUSY\nNative rename: EBUSY\n[ams] update: EBUSY: resource busy or locked, rename '<FIXTURE>\\source sharing\\.memory\\memories\\.sharing-fixture.md.18844.88dbb4682410.tmp' -> '<FIXTURE>\\source sharing\\.memory\\memories\\sharing-fixture.md'"
+      },
+      {
+        "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File <FIXTURE>/hold-source.ps1",
+        "started": "2026-12-25T03:05:45.719Z",
+        "ended": "2026-12-25T03:05:46.392Z",
+        "exit": 0,
+        "stdout": "FILESHARE_READ",
+        "stderr": ""
+      },
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"get\" \"sharing-fixture\" \"--json\" \"--root\" \"<FIXTURE>\\\\source sharing\"",
+        "started": "2026-12-25T03:05:46.392Z",
+        "ended": "2026-12-25T03:05:46.560Z",
+        "exit": 0,
+        "stdout": "{\n  \"ok\": true,\n  \"data\": {\n    \"id\": \"sharing-fixture\",\n    \"title\": \"Sharing fixture\",\n    \"tags\": [],\n    \"created\": \"2026-12-25T03:05:45.696Z\",\n    \"updated\": \"2026-12-25T03:05:45.696Z\",\n    \"source\": \"cli\",\n    \"content\": \"Original fixture body\",\n    \"file\": \"memories\\\\sharing-fixture.md\"\n  }\n}",
+        "stderr": ""
+      },
+      {
+        "targetPresentAfterFailure": true,
+        "originalIntact": true,
+        "getExit": 0,
+        "tempCount": 1
+      },
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"update\" \"sharing-fixture\" \"-c\" \"Updated after releasing the OS handle.\" \"--root\" \"<FIXTURE>\\\\source sharing\"",
+        "started": "2026-12-25T03:05:46.560Z",
+        "ended": "2026-12-25T03:05:46.728Z",
+        "exit": 0,
+        "stdout": "Updated memory sharing-fixture\nmemories\\sharing-fixture.md",
+        "stderr": ""
+      },
+      {
+        "command": "\"node.exe\" \"<REPO>\\\\dist\\\\index.js\" \"get\" \"sharing-fixture\" \"--json\" \"--root\" \"<FIXTURE>\\\\source sharing\"",
+        "started": "2026-12-25T03:05:46.728Z",
+        "ended": "2026-12-25T03:05:46.890Z",
+        "exit": 0,
+        "stdout": "{\n  \"ok\": true,\n  \"data\": {\n    \"id\": \"sharing-fixture\",\n    \"title\": \"Sharing fixture\",\n    \"tags\": [],\n    \"created\": \"2026-12-25T03:05:45.696Z\",\n    \"updated\": \"2026-12-25T03:05:46.710Z\",\n    \"source\": \"cli\",\n    \"content\": \"Updated after releasing the OS handle.\",\n    \"file\": \"memories\\\\sharing-fixture.md\"\n  }\n}",
+        "stderr": ""
+      },
+      {
+        "nativeBusyAttempts": 2,
+        "originalReadable": true,
+        "updateAfterRelease": true,
+        "remainingTempOrBackup": 0
+      }
+    ]
+  }
+]

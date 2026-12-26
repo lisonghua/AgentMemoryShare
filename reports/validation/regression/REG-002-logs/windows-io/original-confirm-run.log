@@ -1,0 +1,4 @@
+H02 PASS Explicit NTFS write denial produced a CLI failure with no memory or lock residue; retry succeeded after removing fixture ACL.
+H03 PASS Windows denied replacement while a FileShare.Read handle was open; original remained byte-identical and retry passed.
+H04 PASS Store lock recovered and a subsequent write cleaned the abandoned temp.
+H05 PASS Two native EBUSY errors preserved original bytes and content. Update and get passed after releasing the source handle; no temp or backup remained.

@@ -89,7 +89,8 @@ agentmemory install-hooks        # writes .agentmemory/hooks/* + wires Codex/Cla
 ```
 
 This creates sh/ps1 scripts for `session-start` / `pre-compact` / `session-end` and wires them into
-`.claude/settings.json` (Claude Code) and `~/.codex/config.toml` (Codex). The scripts are
+`.claude/settings.json` (Claude Code) and `~/.codex/hooks.json` (Codex, honouring `CODEX_HOME` when
+set). The scripts are
 best-effort: they log to `.agentmemory/hooks/state-log.jsonl` and save a handoff snapshot before
 the session ends or the context compacts. Existing client hooks and config are preserved; only the
 hooks we install are replaced. Idempotent re-runs leave files untouched.
@@ -117,7 +118,8 @@ agentmemory lock sweep                     # delete stale locks (ttl-expired)
 ```
 
 Locks expire after their TTL (default 300000ms); `lock release` and `lock heartbeat` verify the
-owner, so one agent can never delete another agent's lock.
+owner, so one agent can never delete another agent's lock. Locks are exclusive: acquiring a target
+that already has an active lock fails with a conflict error (an expired lock no longer blocks).
 
 ## Skills
 

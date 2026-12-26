@@ -5,7 +5,7 @@ export { TaskManager } from './tasks/manager.js';
 export { HandoffManager } from './handoffs/manager.js';
 export { LockManager } from './locks/manager.js';
 export { TASK_TRANSITIONS, TERMINAL_STATUSES, TASK_STATUSES, AGENT_IDS, TASK_ID_PATTERN, STALE_CLAIM_MS, MAX_TASK_TITLE_CHARS, MAX_TASK_DESCRIPTION_CHARS, MAX_TASK_FILES, MAX_TASK_HISTORY } from './tasks/types.js';
-export { LOCK_SCOPES, DEFAULT_LOCK_TTL_MS, isLockExpired, lockConflictsWith, pathMatchesDirectoryTarget, MAX_LOCK_TARGET_CHARS, MAX_LOCK_REASON_CHARS, MAX_LOCK_METADATA_BYTES } from './locks/types.js';
+export { LOCK_SCOPES, DEFAULT_LOCK_TTL_MS, isLockExpired, lockConflictsWith, normalizeLockPathTarget, pathMatchesDirectoryTarget, MAX_LOCK_TARGET_CHARS, MAX_LOCK_REASON_CHARS, MAX_LOCK_METADATA_BYTES } from './locks/types.js';
 export { HANDOFF_SECTION_TITLES, HANDOFF_SECTION_ALIASES, HANDOFF_MAX_SECTION_ITEMS, HANDOFF_MAX_SECTION_CHARS } from './handoffs/types.js';
 export { HookManager } from './hooks/manager.js';
 export { renderSkillSpec } from './skills/spec.js';
@@ -30,7 +30,7 @@ export {
   countWholeToken,
   escapeRegExp,
 } from './util.js';
-export { atomicWriteFile, acquireStoreLock } from './file-utils.js';
+export { atomicWriteFile, acquireStoreLock, cleanupStaleTempFiles } from './file-utils.js';
 export {
   installClient,
   installClients,

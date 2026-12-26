@@ -1,0 +1,73 @@
+{
+  "commands": [
+    {
+      "label": "Original SHA isolated HOME preview",
+      "command": [
+        "<NODE>",
+        "D:/tmp/ams-reg001-20261225/original/dist/index.js",
+        "install",
+        "codex",
+        "--local",
+        "--project",
+        "<BASE>\\fixtures-d1sLBU\\default-home\\project with spaces",
+        "--root",
+        "<BASE>\\fixtures-d1sLBU\\default-home\\project with spaces",
+        "--print"
+      ],
+      "started_utc": "2026-12-25T03:06:53.602Z",
+      "ended_utc": "2026-12-25T03:06:53.772Z",
+      "exit": 0,
+      "stdout": "Would configure:\n  Codex CLI → <BASE>\\fixtures-d1sLBU\\default-home\\home\\.codex\\config.toml\n\nServer invocation:\n  command: C:\\Program Files\\nodejs\\node.exe\n  args: [\"D:\\\\tmp\\\\ams-reg001-20261225\\\\original\\\\dist\\\\index.js\",\"serve\"]\n  env: {\"MEMORY_MCP_ROOT\":\"D:\\\\tmp\\\\agentmemoryshare-REG-001\\\\clients\\\\fixtures-d1sLBU\\\\default-home\\\\project with spaces\"}\n",
+      "stderr": ""
+    },
+    {
+      "label": "Fixed SHA actual unmodified default preview",
+      "command": [
+        "<NODE>",
+        "D:/tmp/ams-REG-001/checkout/dist/index.js",
+        "install",
+        "codex",
+        "--local",
+        "--project",
+        "<BASE>\\fixtures-d1sLBU\\default-home\\project with spaces",
+        "--root",
+        "<BASE>\\fixtures-d1sLBU\\default-home\\project with spaces",
+        "--print"
+      ],
+      "started_utc": "2026-12-25T03:06:53.772Z",
+      "ended_utc": "2026-12-25T03:06:53.936Z",
+      "exit": 0,
+      "stdout": "Would configure:\n  Codex CLI → <USER>\\.codex\\config.toml\n\nServer invocation:\n  command: C:\\Program Files\\nodejs\\node.exe\n  args: [\"D:\\\\tmp\\\\ams-REG-001\\\\checkout\\\\dist\\\\index.js\",\"serve\"]\n  env: {\"MEMORY_MCP_ROOT\":\"D:\\\\tmp\\\\agentmemoryshare-REG-001\\\\clients\\\\fixtures-d1sLBU\\\\default-home\\\\project with spaces\"}\n",
+      "stderr": ""
+    },
+    {
+      "label": "Original SHA actual unmodified default preview",
+      "command": [
+        "<NODE>",
+        "D:/tmp/ams-reg001-20261225/original/dist/index.js",
+        "install",
+        "codex",
+        "--local",
+        "--project",
+        "<BASE>\\fixtures-d1sLBU\\default-home\\project with spaces",
+        "--root",
+        "<BASE>\\fixtures-d1sLBU\\default-home\\project with spaces",
+        "--print"
+      ],
+      "started_utc": "2026-12-25T03:06:53.936Z",
+      "ended_utc": "2026-12-25T03:06:54.090Z",
+      "exit": 0,
+      "stdout": "Would configure:\n  Codex CLI → <USER>\\.codex\\config.toml\n\nServer invocation:\n  command: C:\\Program Files\\nodejs\\node.exe\n  args: [\"D:\\\\tmp\\\\ams-reg001-20261225\\\\original\\\\dist\\\\index.js\",\"serve\"]\n  env: {\"MEMORY_MCP_ROOT\":\"D:\\\\tmp\\\\agentmemoryshare-REG-001\\\\clients\\\\fixtures-d1sLBU\\\\default-home\\\\project with spaces\"}\n",
+      "stderr": ""
+    }
+  ],
+  "observations": {
+    "normal_HOME_present": false,
+    "normal_CODEX_HOME_present": false,
+    "normal_product_default": "<USER>\\.codex",
+    "os_default": "<USER>\\.codex",
+    "normal_default_matches_os_and_Codex_observed_source": true,
+    "isolated_HOME_default_mismatch_preexists_original_SHA": true,
+    "normal_default_write_not_executed": true
+  }
+}

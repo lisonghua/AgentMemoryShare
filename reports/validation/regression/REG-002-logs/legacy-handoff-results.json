@@ -1,0 +1,186 @@
+{
+  "expected": "Previously empty fields stay empty after the upgrade and status-only update",
+  "oldCurrent": {
+    "completed": [],
+    "open": [],
+    "files": [],
+    "next": []
+  },
+  "oldHistory": {
+    "completed": [],
+    "open": [],
+    "files": [],
+    "next": []
+  },
+  "upgradedCurrent": {
+    "currentState": "（未填写）",
+    "completed": [
+      "（暂无）"
+    ],
+    "open": [
+      "（暂无）"
+    ],
+    "files": [
+      "（暂无）"
+    ],
+    "next": [
+      "（暂无）"
+    ]
+  },
+  "upgradedHistory": {
+    "currentState": "（未填写）",
+    "completed": [
+      "（暂无）"
+    ],
+    "open": [
+      "（暂无）"
+    ],
+    "files": [
+      "（暂无）"
+    ],
+    "next": [
+      "（暂无）"
+    ]
+  },
+  "afterUpdate": {
+    "currentState": "（未填写）",
+    "completed": [
+      "（暂无）"
+    ],
+    "open": [
+      "（暂无）"
+    ],
+    "files": [
+      "（暂无）"
+    ],
+    "next": [
+      "（暂无）"
+    ]
+  },
+  "snapshotUnchangedByRead": true,
+  "before": "---\nagent: codex\ntimestamp: \"2026-12-25T08:16:14.179Z\"\nstatus: \"in-progress\"\n---\n\n## 当前状态\n（未填写）\n\n## 已完成\n- （暂无）\n\n## 未完成\n- （暂无）\n\n## 修改文件\n- （暂无）\n\n## 下一步\n- （暂无）\n",
+  "trace": [
+    {
+      "version": "previous",
+      "command": [
+        "node",
+        "dist/index.js",
+        "handoff",
+        "create",
+        "--agent",
+        "codex",
+        "--root",
+        "<FIXTURE>"
+      ],
+      "started": "2026-12-25T08:16:14.013Z",
+      "ended": "2026-12-25T08:16:14.206Z",
+      "exit": 0,
+      "stdout": "Created handoff from codex (2026-12-25T08:16:14.179Z)\n",
+      "stderr": ""
+    },
+    {
+      "version": "previous",
+      "command": [
+        "node",
+        "dist/index.js",
+        "handoff",
+        "read",
+        "--json",
+        "--root",
+        "<FIXTURE>"
+      ],
+      "started": "2026-12-25T08:16:14.206Z",
+      "ended": "2026-12-25T08:16:14.392Z",
+      "exit": 0,
+      "stdout": "{\n  \"ok\": true,\n  \"data\": {\n    \"agent\": \"codex\",\n    \"timestamp\": \"2026-12-25T08:16:14.179Z\",\n    \"status\": \"in-progress\",\n    \"sections\": {\n      \"currentState\": \"\",\n      \"completed\": [],\n      \"open\": [],\n      \"files\": [],\n      \"next\": []\n    },\n    \"file\": \"handoffs/current.md\"\n  }\n}\n",
+      "stderr": ""
+    },
+    {
+      "version": "previous",
+      "command": [
+        "node",
+        "dist/index.js",
+        "handoff",
+        "history",
+        "--json",
+        "--root",
+        "<FIXTURE>"
+      ],
+      "started": "2026-12-25T08:16:14.393Z",
+      "ended": "2026-12-25T08:16:14.585Z",
+      "exit": 0,
+      "stdout": "{\n  \"ok\": true,\n  \"data\": [\n    {\n      \"agent\": \"codex\",\n      \"timestamp\": \"2026-12-25T08:16:14.179Z\",\n      \"status\": \"in-progress\",\n      \"sections\": {\n        \"currentState\": \"\",\n        \"completed\": [],\n        \"open\": [],\n        \"files\": [],\n        \"next\": []\n      },\n      \"file\": \"handoffs/history/2026-12-25T08-16-14-179Z.md\"\n    }\n  ]\n}\n",
+      "stderr": ""
+    },
+    {
+      "version": "current",
+      "command": [
+        "node",
+        "dist/index.js",
+        "handoff",
+        "read",
+        "--json",
+        "--root",
+        "<FIXTURE>"
+      ],
+      "started": "2026-12-25T08:16:14.587Z",
+      "ended": "2026-12-25T08:16:14.762Z",
+      "exit": 0,
+      "stdout": "{\n  \"ok\": true,\n  \"data\": {\n    \"agent\": \"codex\",\n    \"timestamp\": \"2026-12-25T08:16:14.179Z\",\n    \"status\": \"in-progress\",\n    \"sections\": {\n      \"currentState\": \"（未填写）\",\n      \"completed\": [\n        \"（暂无）\"\n      ],\n      \"open\": [\n        \"（暂无）\"\n      ],\n      \"files\": [\n        \"（暂无）\"\n      ],\n      \"next\": [\n        \"（暂无）\"\n      ]\n    },\n    \"file\": \"handoffs/current.md\"\n  }\n}\n",
+      "stderr": ""
+    },
+    {
+      "version": "current",
+      "command": [
+        "node",
+        "dist/index.js",
+        "handoff",
+        "history",
+        "--json",
+        "--root",
+        "<FIXTURE>"
+      ],
+      "started": "2026-12-25T08:16:14.762Z",
+      "ended": "2026-12-25T08:16:14.931Z",
+      "exit": 0,
+      "stdout": "{\n  \"ok\": true,\n  \"data\": [\n    {\n      \"agent\": \"codex\",\n      \"timestamp\": \"2026-12-25T08:16:14.179Z\",\n      \"status\": \"in-progress\",\n      \"sections\": {\n        \"currentState\": \"（未填写）\",\n        \"completed\": [\n          \"（暂无）\"\n        ],\n        \"open\": [\n          \"（暂无）\"\n        ],\n        \"files\": [\n          \"（暂无）\"\n        ],\n        \"next\": [\n          \"（暂无）\"\n        ]\n      },\n      \"file\": \"handoffs/history/2026-12-25T08-16-14-179Z.md\"\n    }\n  ]\n}\n",
+      "stderr": ""
+    },
+    {
+      "version": "current",
+      "command": [
+        "node",
+        "dist/index.js",
+        "handoff",
+        "update",
+        "--status",
+        "paused",
+        "--root",
+        "<FIXTURE>"
+      ],
+      "started": "2026-12-25T08:16:14.931Z",
+      "ended": "2026-12-25T08:16:15.108Z",
+      "exit": 0,
+      "stdout": "Updated handoff (codex, 2026-12-25T08:16:15.080Z).\n",
+      "stderr": ""
+    },
+    {
+      "version": "current",
+      "command": [
+        "node",
+        "dist/index.js",
+        "handoff",
+        "read",
+        "--json",
+        "--root",
+        "<FIXTURE>"
+      ],
+      "started": "2026-12-25T08:16:15.108Z",
+      "ended": "2026-12-25T08:16:15.285Z",
+      "exit": 0,
+      "stdout": "{\n  \"ok\": true,\n  \"data\": {\n    \"agent\": \"codex\",\n    \"timestamp\": \"2026-12-25T08:16:15.080Z\",\n    \"status\": \"paused\",\n    \"sections\": {\n      \"currentState\": \"（未填写）\",\n      \"completed\": [\n        \"（暂无）\"\n      ],\n      \"open\": [\n        \"（暂无）\"\n      ],\n      \"files\": [\n        \"（暂无）\"\n      ],\n      \"next\": [\n        \"（暂无）\"\n      ]\n    },\n    \"file\": \"handoffs/current.md\"\n  }\n}\n",
+      "stderr": ""
+    }
+  ],
+  "status": "FAIL"
+}

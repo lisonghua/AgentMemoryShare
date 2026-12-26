@@ -1,0 +1,1 @@
+{"ended":"2026-12-25T03:05:06.6843244Z","command":["node","--test","--test-name-pattern=BUG-00[3-9]|BUG-010","dist-test/test/cli.test.js","dist-test/test/tasks.test.js","dist-test/test/handoffs.test.js","dist-test/test/locks.test.js","dist-test/test/server.test.js"],"exit":0,"started":"2026-12-25T03:05:04.4460086Z"}

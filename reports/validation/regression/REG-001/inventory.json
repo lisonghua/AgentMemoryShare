@@ -1,0 +1,154 @@
+[
+  {
+    "file": "baseline-commands.jsonl",
+    "bytes": 1017
+  },
+  {
+    "file": "npm-ci.txt",
+    "bytes": 798
+  },
+  {
+    "file": "npm-build.txt",
+    "bytes": 628
+  },
+  {
+    "file": "npm-test.txt",
+    "bytes": 13695
+  },
+  {
+    "file": "npm-build-final.txt",
+    "bytes": 628
+  },
+  {
+    "file": "npm-test-final.txt",
+    "bytes": 13686
+  },
+  {
+    "file": "original-npm-build.txt",
+    "bytes": 635
+  },
+  {
+    "file": "core/core.mjs",
+    "bytes": 8758
+  },
+  {
+    "file": "core/commands.jsonl",
+    "bytes": 33818
+  },
+  {
+    "file": "core/results.json",
+    "bytes": 1903
+  },
+  {
+    "file": "core/attempt1.mjs",
+    "bytes": 8687
+  },
+  {
+    "file": "core/attempt1-commands.jsonl",
+    "bytes": 24404
+  },
+  {
+    "file": "core/attempt1-results.json",
+    "bytes": 1742
+  },
+  {
+    "file": "coordination/functional.mjs",
+    "bytes": 29285
+  },
+  {
+    "file": "coordination/original-d04.ps1",
+    "bytes": 224
+  },
+  {
+    "file": "coordination/commands.jsonl",
+    "bytes": 81565
+  },
+  {
+    "file": "coordination/results.json",
+    "bytes": 8622
+  },
+  {
+    "file": "coordination/arena-added-tests-command.json",
+    "bytes": 318
+  },
+  {
+    "file": "coordination/arena-added-tests.log",
+    "bytes": 1280
+  },
+  {
+    "file": "clients/regress-clients.mjs",
+    "bytes": 21565
+  },
+  {
+    "file": "clients/commands.jsonl",
+    "bytes": 58112
+  },
+  {
+    "file": "clients/results.json",
+    "bytes": 4063
+  },
+  {
+    "file": "clients/assessment.json",
+    "bytes": 1491
+  },
+  {
+    "file": "clients/claude-init-evidence.log",
+    "bytes": 1505
+  },
+  {
+    "file": "clients/default-home-diagnosis.json",
+    "bytes": 1139
+  },
+  {
+    "file": "clients/default-home-comparison.json",
+    "bytes": 3249
+  },
+  {
+    "file": "windows-io/original-confirm-command.json",
+    "bytes": 217
+  },
+  {
+    "file": "windows-io/original-confirm-probe.mjs",
+    "bytes": 13925
+  },
+  {
+    "file": "windows-io/original-confirm-results.json",
+    "bytes": 12500
+  },
+  {
+    "file": "windows-io/original-probe.mjs",
+    "bytes": 13609
+  },
+  {
+    "file": "windows-io/original-results.json",
+    "bytes": 12295
+  },
+  {
+    "file": "windows-io/original-run-command.json",
+    "bytes": 209
+  },
+  {
+    "file": "windows-io/supplement-confirm-command.json",
+    "bytes": 219
+  },
+  {
+    "file": "windows-io/supplement-confirm-probe.mjs",
+    "bytes": 13659
+  },
+  {
+    "file": "windows-io/supplement-confirm-results.json",
+    "bytes": 6601
+  },
+  {
+    "file": "windows-io/supplement-probe.mjs",
+    "bytes": 13651
+  },
+  {
+    "file": "windows-io/supplement-results.json",
+    "bytes": 6603
+  },
+  {
+    "file": "windows-io/supplement-run-command.json",
+    "bytes": 211
+  }
+]

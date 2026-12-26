@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { Command } from 'commander';
+import { Command, InvalidOptionArgumentError } from 'commander';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { MemoryStore } from './store.js';
 import { AgentmemoryStore } from './agentmemory/index.js';
 import { resolveAgentmemoryPaths } from './agentmemory/paths.js';
@@ -21,6 +21,7 @@ import { pkgInfo } from './pkg.js';
 import {
   ALL_CLIENTS,
   CLIENT_LABELS,
+  codexHome,
   configPathFor,
   defaultInvocation,
   installClients,
@@ -69,6 +70,31 @@ function fail(message: string): never {
 function fatalLog(context: string, err: unknown): void {
   const msg = err instanceof Error ? err.message : String(err);
   console.error(`[ams] ${context}: ${msg}`);
+}
+
+/**
+ * Surface memory read errors (e.g. malformed frontmatter) on stderr.
+ * Called for every list/search output shape — including empty results and
+ * `--json`, where stdout must stay machine-readable — so a store whose
+ * files are all damaged never looks like a legitimately empty store.
+ */
+function reportStoreErrors(store: MemoryStore): void {
+  if (!store.lastErrors.length) return;
+  console.error(`[ams] warning: ${store.lastErrors.length} file(s) could not be read`);
+  for (const e of store.lastErrors) console.error(`[ams]   - ${e.file}: ${e.error}`);
+}
+
+/**
+ * Strict progress parsing for `task update --progress`: the whole input
+ * must be a number (`parseFloat` would silently accept `0.5oops` as 0.5).
+ * Range checking (0..1) stays in TaskManager.assertProgress.
+ */
+function parseProgressOption(value: string): number {
+  const text = value.trim();
+  if (!/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(text)) {
+    throw new InvalidOptionArgumentError(`Progress must be a number between 0.0 and 1.0, got "${value}"`);
+  }
+  return Number(text);
 }
 
 const program = new Command();
@@ -168,10 +194,12 @@ program
       const entries = store.list({ tag: opts.tag, limit: opts.limit });
       if (opts.json) {
         console.log(JSON.stringify(jsonResult(entries), null, 2));
+        reportStoreErrors(store);
         return;
       }
       if (entries.length === 0) {
         console.log('No memories yet.');
+        reportStoreErrors(store);
         return;
       }
       for (const e of entries) {
@@ -179,10 +207,7 @@ program
         console.log(`${e.id}  ${e.title}${tags}`);
         console.log(`    ${e.excerpt}`);
       }
-      if (store.lastErrors.length) {
-        console.error(`[ams] warning: ${store.lastErrors.length} file(s) could not be read`);
-        for (const e of store.lastErrors) console.error(`[ams]   - ${e.file}: ${e.error}`);
-      }
+      reportStoreErrors(store);
     } catch (err) {
       fatalLog('list', err);
       process.exit(1);
@@ -207,10 +232,12 @@ program
       });
       if (opts.json) {
         console.log(JSON.stringify(jsonResult(results), null, 2));
+        reportStoreErrors(store);
         return;
       }
       if (results.length === 0) {
         console.log('No matching memories.');
+        reportStoreErrors(store);
         return;
       }
       for (const r of results) {
@@ -218,6 +245,7 @@ program
         console.log(`${r.entry.id}  ${r.entry.title}${tags}  (score ${r.score}; ${r.matchedOn.join(', ')})`);
         console.log(`    ${r.entry.excerpt}`);
       }
+      reportStoreErrors(store);
     } catch (err) {
       fatalLog('search', err);
       process.exit(1);
@@ -485,7 +513,7 @@ task
   .description('Update a task (status / progress / notes / files / result).')
   .argument('<id>', 'Task id.')
   .option('--status <status>', 'New status.')
-  .option('--progress <0..1>', 'Progress 0.0–1.0.', (v) => parseFloat(v))
+  .option('--progress <0..1>', 'Progress 0.0–1.0.', parseProgressOption)
   .option('--notes <text>', 'Progress notes (replace).')
   .option('--files <list>', 'Comma-separated file list (replace).')
   .option('--result <text>', 'Result / note (replace).')
@@ -985,7 +1013,7 @@ program
       const plat = hookPlatformCore();
       console.log(`Would install ${requested.length} hook config(s):`);
       for (const client of requested) {
-        console.log(`  ${client} → ${client === 'claude' ? '.claude/settings.json' : '~/.codex/config.toml'} (${plat})`);
+        console.log(`  ${client} → ${client === 'claude' ? '.claude/settings.json' : join(codexHome(), 'hooks.json')} (${plat})`);
       }
       console.log(`Scripts → ${resolveAgentmemoryPaths(storeRoot).hooksDir}`);
       console.log(`Skill spec → ${resolveAgentmemoryPaths(storeRoot).skillSpecFile}`);

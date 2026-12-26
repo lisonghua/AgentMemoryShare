@@ -1,0 +1,72 @@
+{
+  "date": "2026-12-25",
+  "platform": "win32",
+  "os": "Windows 10 22H2, build 19045, x64, D: NTFS",
+  "powershell": "5.1.19041.6456 Desktop",
+  "node": "v24.21.0",
+  "npm": "11.19.0",
+  "git": "2.55.0.windows.4",
+  "originalRunCommit": "8fac94864ec90e55e44be1bb8f43c4b2b9ab7360",
+  "initialMainCommit": "8266ea2e0c1386ebb3a872aae08df839275fa2d9",
+  "testedCommit": "580996d3496afda7603d6c2f1ff97cb458dd83e1",
+  "branch": "arena/c855b816-agentmemoryshare",
+  "pullRequest": "https://github.com/lisonghua/AgentMemoryShare/pull/4",
+  "npmRegistry": "https://registry.npmmirror.com/",
+  "commands": [
+    {
+      "command": "git status --short --branch",
+      "exit": 0,
+      "result": "main and existing repair worktree both clean before testing"
+    },
+    {
+      "command": "git branch --show-current; git rev-parse HEAD; git remote -v",
+      "exit": 0,
+      "result": "main 8266ea2, origin lisonghua/AgentMemoryShare"
+    },
+    {
+      "command": "git worktree list --porcelain",
+      "exit": 0,
+      "result": "existing clean repair branch worktree selected, no checkout or stash needed"
+    },
+    {
+      "command": "git fetch origin --prune",
+      "exit": 0,
+      "result": "Git configured local proxy 33210; refs current"
+    },
+    {
+      "command": "curl.exe --proxy http://127.0.0.1:7897 .../pulls",
+      "exit": 7,
+      "result": "connection refused"
+    },
+    {
+      "command": "curl.exe --proxy http://127.0.0.1:33210 .../pulls",
+      "exit": 0,
+      "result": "PR #4 open, repair branch and SHA identified"
+    },
+    {
+      "command": "curl.exe --proxy http://127.0.0.1:33210 .../pulls/4",
+      "exit": 0,
+      "result": "PR description reviewed, open, draft=false, mergeable=true at snapshot"
+    },
+    {
+      "command": "git log -2 --format=fuller; git diff origin/main...HEAD",
+      "exit": 0,
+      "result": "reviewed repair 7527c16 and ledger-only 580996d, 26 changed files"
+    },
+    {
+      "command": "npm config get registry",
+      "exit": 0,
+      "result": "domestic registry confirmed before npm ci"
+    },
+    {
+      "command": "git rev-parse HEAD origin/arena/c855b816-agentmemoryshare; git diff --exit-code HEAD origin/arena/c855b816-agentmemoryshare",
+      "exit": 0,
+      "result": "both 580996d after final fetch"
+    }
+  ],
+  "preparationNotes": [
+    "Initial git probes at the parent folder returned 128 because the repository is its AgentMemoryShare child. All tests use the repair worktree.",
+    "Initial Invoke-RestMethod on unavailable proxy failed. curl on fallback proxy succeeded.",
+    "No uncommitted files overwritten. Existing external test scripts were copied and rerun in fresh fixtures."
+  ]
+}

@@ -20,10 +20,37 @@ import {
 import type { AgentmemoryPaths } from '../agentmemory/paths.js';
 
 const FRONTMATTER_BLOCK = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/;
+const FRONTMATTER_OPEN = /^---[ \t]*(?:\r?\n|$)/;
+
+/**
+ * Snapshot format versions. Version 1 (unmarked) serializers encoded an
+ * empty list as a lone `- （暂无）` item and an empty state as `（未填写）`.
+ * Version 2 serializers write empty sections blank and record
+ * `formatVersion: 2` in the frontmatter, so a real item or narrative that
+ * happens to equal the old placeholder text round-trips literally
+ * (BUG-019) while pre-versioning snapshots keep reading as empty
+ * (BUG-007, reopened by REG-002). Without the marker the two encodings are
+ * byte-identical within a single section, hence the version field — plus,
+ * for unmarked snapshots written by the intermediate blank-section
+ * serializer (which also lacked the marker), a whole-file provenance
+ * inference in parseSections (BUG-019, reopened by REG-003).
+ */
+const HANDOFF_FORMAT_VERSION = 2;
+const LEGACY_EMPTY_STATE = '（未填写）';
+const LEGACY_EMPTY_ITEMS = new Set(['（暂无）', '(暂无)']);
 
 function splitFrontmatter(markdown: string): { frontmatter: string | null; body: string } {
-  const m = markdown.match(FRONTMATTER_BLOCK);
-  if (!m) return { frontmatter: null, body: markdown };
+  const text = markdown.startsWith('\uFEFF') ? markdown.slice(1) : markdown;
+  const m = text.match(FRONTMATTER_BLOCK);
+  if (!m) {
+    // A document that opens a frontmatter fence but never closes it is
+    // corrupt, not plain markdown: callers must not silently downgrade it
+    // to defaults and then overwrite the original on update.
+    if (FRONTMATTER_OPEN.test(text)) {
+      throw new Error('malformed frontmatter: opening "---" has no closing fence');
+    }
+    return { frontmatter: null, body: text };
+  }
   return { frontmatter: m[1], body: m[2] };
 }
 
@@ -33,7 +60,7 @@ function parseFrontmatterFields(text: string): Record<string, unknown> {
     const line = rawLine.trim();
     if (!line || line.startsWith('#')) continue;
     const m = line.match(/^([A-Za-z_][\w-]*)\s*:\s*(.*)$/);
-    if (!m) continue;
+    if (!m) throw new Error(`malformed frontmatter line: ${line}`);
     const key = m[1];
     let value: unknown = m[2].trim();
     // Inline arrays like [a, b]
@@ -60,7 +87,7 @@ function stripInlineQuotes(s: string): string {
   return t;
 }
 
-function parseSections(body: string): HandoffSections {
+function parseSections(body: string, unmarked: boolean): HandoffSections {
   const sections: HandoffSections = { currentState: '', completed: [], open: [], files: [], next: [] };
   if (!body.trim()) return sections;
   const lines = body.split(/\r?\n/);
@@ -82,16 +109,52 @@ function parseSections(body: string): HandoffSections {
     const line = rawLine.trimEnd();
     const heading = line.match(/^##\s+(.+)$/);
     if (heading) {
-      flush();
       const title = heading[1].trim();
       const key = HANDOFF_SECTION_ALIASES[title];
-      currentKey = key ?? null;
-      currentBuffer = [];
+      if (key) {
+        flush();
+        currentKey = key;
+        currentBuffer = [];
+      } else if (currentKey) {
+        // Only the five known contract headings start a new section. Any
+        // other `##` heading is part of the current section's narrative
+        // (e.g. a "## 风险记录" block inside currentState) and must be
+        // preserved verbatim instead of silently truncating the section.
+        currentBuffer.push(line);
+      }
       continue;
     }
     if (currentKey) currentBuffer.push(line);
   }
   flush();
+
+  // Legacy placeholder remapping, gated on whole-file provenance. The
+  // placeholder-era serializers render every empty list as a lone
+  // `- （暂无）` item, so their snapshots never contain a blank list
+  // section. The intermediate blank-section serializer (unmarked, like
+  // the placeholder era) renders empties blank and writes placeholder
+  // text only for explicit items. Therefore, in an unmarked snapshot:
+  //   - any blank list section proves blank-format provenance → parse
+  //     everything literally (explicit `（未填写）` state and sole
+  //     `（暂无）` items survive the upgrade, BUG-019/REG-003);
+  //   - no blank section matches the placeholder-era signature → apply
+  //     the old semantics to lone-placeholder shapes only (a placeholder
+  //     among real items is kept), BUG-007/REG-002.
+  // Version-marked snapshots never reach this branch (literal parse).
+  // Residual boundary: an unmarked blank-format file with all four lists
+  // explicitly filled has no blank section and is indistinguishable from
+  // a placeholder-era file; lone placeholders there read as empty.
+  if (unmarked) {
+    const listKeys = ['completed', 'open', 'files', 'next'] as const;
+    const hasBlankListSection = listKeys.some((k) => sections[k].length === 0);
+    if (!hasBlankListSection) {
+      if (sections.currentState === LEGACY_EMPTY_STATE) sections.currentState = '';
+      for (const k of listKeys) {
+        const items = sections[k];
+        if (items.length === 1 && LEGACY_EMPTY_ITEMS.has(items[0])) sections[k] = [];
+      }
+    }
+  }
   return sections;
 }
 
@@ -109,7 +172,16 @@ function parseListItems(text: string): string[] {
 }
 
 function fmtList(items: string[] | undefined): string {
-  if (!items || items.length === 0) return '- （暂无）';
+  // Empty lists are rendered as a blank section, NOT as a '- （暂无）'
+  // placeholder item: any placeholder text written into the file would be
+  // indistinguishable from a real item with that name when read back
+  // (BUG-019). Human-facing placeholders belong to the CLI/MCP text
+  // renderers, which already substitute them for empty arrays. Snapshots
+  // written here carry `formatVersion: 2` (see fmtFrontmatter) so the
+  // parser can safely treat placeholder-identical items literally, while
+  // unmarked placeholder-era snapshots (no blank sections) still read
+  // lone placeholders as [] — see parseSections for the provenance gate.
+  if (!items || items.length === 0) return '';
   return items.slice(0, HANDOFF_MAX_SECTION_ITEMS).map((it) => `- ${it}`).join('\n');
 }
 
@@ -123,6 +195,7 @@ function fmtFrontmatter(fm: {
   const lines = [
     '---',
     `agent: ${fm.agent}`,
+    `formatVersion: ${HANDOFF_FORMAT_VERSION}`,
     ...(fm.createdFrom ? [`createdFrom: ${fm.createdFrom}`] : []),
     `timestamp: "${fm.timestamp}"`,
     ...(fm.tasks && fm.tasks.length ? [`tasks: [${fm.tasks.join(', ')}]`] : []),
@@ -137,7 +210,11 @@ function serializeHandoff(record: HandoffRecord): string {
   const body = [
     '',
     '## 当前状态',
-    (sections.currentState || '（未填写）').slice(0, HANDOFF_MAX_SECTION_CHARS),
+    // An empty state renders blank for the same reason as fmtList (BUG-019):
+    // a real narrative of exactly '（未填写）' must round-trip verbatim.
+    // The formatVersion marker (fmtFrontmatter) is what lets the parser
+    // tell that apart from a legacy snapshot's empty-state placeholder.
+    sections.currentState.slice(0, HANDOFF_MAX_SECTION_CHARS),
     '',
     '## 已完成',
     fmtList(sections.completed),
@@ -155,9 +232,18 @@ function serializeHandoff(record: HandoffRecord): string {
 }
 
 function parseHandoffMarkdown(markdown: string, file: string): HandoffRecord {
-  const { frontmatter, body } = splitFrontmatter(markdown);
-  const fm: Record<string, unknown> = frontmatter ? parseFrontmatterFields(frontmatter) : {};
-  const sections = parseSections(body);
+  let frontmatter: string | null;
+  let body: string;
+  let fm: Record<string, unknown>;
+  try {
+    ({ frontmatter, body } = splitFrontmatter(markdown));
+    fm = frontmatter ? parseFrontmatterFields(frontmatter) : {};
+  } catch (err) {
+    throw new Error(`Malformed handoff snapshot in ${file}: ${(err as Error).message}`);
+  }
+  const versionRaw = typeof fm.formatVersion === 'string' ? Number(fm.formatVersion) : NaN;
+  const unmarked = !(Number.isFinite(versionRaw) && versionRaw >= HANDOFF_FORMAT_VERSION);
+  const sections = parseSections(body, unmarked);
   const tasksRaw = fm.tasks;
   return {
     agent: typeof fm.agent === 'string' ? fm.agent : 'unknown',
@@ -319,12 +405,11 @@ export class HandoffManager {
 
   private readLocked(): HandoffRecord | undefined {
     if (!existsSync(this.paths.currentHandoffFile)) return undefined;
-    try {
-      const raw = readFileSync(this.paths.currentHandoffFile, 'utf8');
-      return parseHandoffMarkdown(raw, 'handoffs/current.md');
-    } catch {
-      return undefined;
-    }
+    // Deliberately no catch-all: a malformed snapshot must surface as an
+    // error instead of "no handoff", so read() diagnoses it and update() /
+    // acquire() refuse to overwrite (and silently discard) the original.
+    const raw = readFileSync(this.paths.currentHandoffFile, 'utf8');
+    return parseHandoffMarkdown(raw, 'handoffs/current.md');
   }
 
   private writeLocked(record: HandoffRecord): void {

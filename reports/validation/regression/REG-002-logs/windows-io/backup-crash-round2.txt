@@ -1,0 +1,2 @@
+H04-live PASS Real independent Node native fsync paused with matching live PID. Store add returned 0, retained live temp and existing record, then writer resumed and committed.
+BACKUP-CRASH PASS The interrupted fallback retained or recovered the original memory.

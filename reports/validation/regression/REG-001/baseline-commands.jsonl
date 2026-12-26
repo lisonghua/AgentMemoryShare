@@ -1,0 +1,7 @@
+{"command":"npm ci","start":"2026-12-25T11:02:59.4467628+08:00","end":"2026-12-25T11:03:04.9060878+08:00","exitCode":0}
+{"command":"npm run build","start":"2026-12-25T11:03:05.0111189+08:00","end":"2026-12-25T11:03:10.0496450+08:00","exitCode":0}
+{"command":"npm test","shell":"cmd.exe /d /c","start":"2026-12-25T11:04:03.2318372+08:00","end":"2026-12-25T11:04:28.2300261+08:00","exitCode":0}
+{"command":"npm run build","cwd":"original 8fac948","start":"2026-12-25T11:05:14.9968590+08:00","end":"2026-12-25T11:05:21.4793119+08:00","exitCode":0}
+{"command":"npm run build","shell":"cmd.exe /d /c","start":"2026-12-25T11:06:41.6780056+08:00","end":"2026-12-25T11:06:43.9137507+08:00","exitCode":0}
+{"command":"npm test","shell":"cmd.exe /d /c","start":"2026-12-25T11:06:43.9619774+08:00","end":"2026-12-25T11:06:50.7383763+08:00","exitCode":0}
+{"command":"git -c http.proxy=http://127.0.0.1:33210 fetch origin --prune","start":"2026-12-25T11:07:09.8292182+08:00","end":"2026-12-25T11:07:10.7507791+08:00","exitCode":0}

@@ -1,0 +1,30 @@
+[
+  {
+    "path": "reports/validation/regression/REG-004-logs/commands.jsonl",
+    "bytes": 2396
+  },
+  {
+    "path": "reports/validation/regression/REG-004-logs/npm-ci.txt",
+    "bytes": 589
+  },
+  {
+    "path": "reports/validation/regression/REG-004-logs/npm-run-build.txt",
+    "bytes": 628
+  },
+  {
+    "path": "reports/validation/regression/REG-004-logs/npm-test.txt",
+    "bytes": 14602
+  },
+  {
+    "path": "reports/validation/regression/REG-004-logs/intermediate-build.txt",
+    "bytes": 636
+  },
+  {
+    "path": "reports/validation/regression/REG-004-logs/handoff-probe.mjs",
+    "bytes": 6693
+  },
+  {
+    "path": "reports/validation/regression/REG-004-logs/handoff-results.json",
+    "bytes": 95957
+  }
+]

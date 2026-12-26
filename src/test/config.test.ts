@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { installClients, codexHome, type InstallOptions } from '../config.js';
+import { installClients, codexHome, configPathFor, type InstallOptions } from '../config.js';
 
 function freshProject(): { project: string } {
   const project = mkdtempSync(join(tmpdir(), 'ams-install-'));
@@ -74,7 +74,9 @@ test('codex: writes [mcp_servers.memory] and skips when unchanged', () => {
     mkdirSync(join(fakeHome, '.codex'), { recursive: true });
     writeFileSync(join(fakeHome, '.codex', 'config.toml'), '[mcp_servers.other]\ncommand = "other-cmd"\nargs = ["x"]\n');
     const prevHome = process.env.HOME;
+    const prevCodexHome = process.env.CODEX_HOME;
     process.env.HOME = fakeHome;
+    delete process.env.CODEX_HOME;
     try {
       // Install the codex client.
       const [r1] = installClients(['codex'], opts(project));
@@ -92,20 +94,47 @@ test('codex: writes [mcp_servers.memory] and skips when unchanged', () => {
       assert.equal(readFileSync(r1.file + '.bak', 'utf8'), backupAfterFirst);
     } finally {
       process.env.HOME = prevHome;
+      if (prevCodexHome !== undefined) process.env.CODEX_HOME = prevCodexHome;
+      else delete process.env.CODEX_HOME;
     }
   } finally { rmSync(project, { recursive: true, force: true }); rmSync(fakeHome, { recursive: true, force: true }); }
 });
 
 test('codexHome respects the HOME env override (Windows-safe)', () => {
   const prevHome = process.env.HOME;
+  const prevCodexHome = process.env.CODEX_HOME;
   try {
+    delete process.env.CODEX_HOME;
     process.env.HOME = '/tmp/some-fake-home';
-    assert.equal(codexHome(), '/tmp/some-fake-home');
+    // codexHome() is the ".codex" directory itself, not the home directory.
+    assert.equal(codexHome(), join('/tmp/some-fake-home', '.codex'));
     delete process.env.HOME;
     // falls back to os.homedir() — must be a non-empty string
     assert.ok(typeof codexHome() === 'string' && codexHome().length > 0);
   } finally {
     if (prevHome !== undefined) process.env.HOME = prevHome;
     else delete process.env.HOME;
+    if (prevCodexHome !== undefined) process.env.CODEX_HOME = prevCodexHome;
+    else delete process.env.CODEX_HOME;
+  }
+});
+
+test('BUG-015: codexHome honours an explicit CODEX_HOME as the .codex directory', () => {
+  const prevHome = process.env.HOME;
+  const prevCodexHome = process.env.CODEX_HOME;
+  try {
+    process.env.HOME = '/tmp/some-fake-home';
+    process.env.CODEX_HOME = '/tmp/explicit-codex-home';
+    // Used as-is: no extra ".codex" segment is appended.
+    assert.equal(codexHome(), '/tmp/explicit-codex-home');
+
+    const project = freshProject().project;
+    assert.equal(configPathFor('codex', project), join('/tmp/explicit-codex-home', 'config.toml'));
+    rmSync(project, { recursive: true, force: true });
+  } finally {
+    if (prevHome !== undefined) process.env.HOME = prevHome;
+    else delete process.env.HOME;
+    if (prevCodexHome !== undefined) process.env.CODEX_HOME = prevCodexHome;
+    else delete process.env.CODEX_HOME;
   }
 });

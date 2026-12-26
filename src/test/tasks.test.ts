@@ -186,3 +186,30 @@ test('history is bounded and recorded', () => {
     assert.ok(complete.history.length <= 200);
   } finally { cleanup(dir); }
 });
+
+test('BUG-004: update --status cancelled clears owner/claimTime like cancel()', () => {
+  const { store, dir } = fresh();
+  try {
+    const t = store.tasks.create({ title: 'Terminal state consistency' });
+    store.tasks.claim(t.id, 'codex');
+    const cancelled = store.tasks.update(t.id, { status: 'cancelled' });
+    assert.equal(cancelled.status, 'cancelled');
+    assert.equal(cancelled.owner, null);
+    assert.equal(cancelled.claimTime, undefined);
+    // Owner-filtered listing no longer returns it; claim still refused.
+    assert.equal(store.tasks.list({ owner: 'codex', status: 'cancelled' }).length, 0);
+    assert.throws(() => store.tasks.claim(t.id, 'codex'), /cancelled/);
+  } finally { cleanup(dir); }
+});
+
+test('BUG-004 (same root cause): update --status failed also clears the claim, like fail()', () => {
+  const { store, dir } = fresh();
+  try {
+    const t = store.tasks.create({ title: 'Fail via update' });
+    store.tasks.claim(t.id, 'codex');
+    const failed = store.tasks.update(t.id, { status: 'failed' });
+    assert.equal(failed.status, 'failed');
+    assert.equal(failed.owner, null);
+    assert.equal(failed.claimTime, undefined);
+  } finally { cleanup(dir); }
+});

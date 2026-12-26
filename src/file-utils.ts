@@ -1,9 +1,11 @@
 import {
   closeSync,
+  existsSync,
   fsyncSync,
   linkSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -18,8 +20,11 @@ import { randomBytes } from 'node:crypto';
  * half-written target file — worst case is a stray temp file that the next
  * run cleans up.
  *
- * On Windows, rename over an existing file may fail; in that case we remove
- * the target and rename again (non-atomic, but the write already happened).
+ * On Windows, rename over an existing file may fail (target or temp held by
+ * another handle). The fallback then moves the target aside to a backup,
+ * retries, and restores the original if the retry also fails — the target
+ * is never deleted before a successful replacement rename, so a failed
+ * update preserves the original bytes.
  */
 export function atomicWriteFile(
   path: string,
@@ -44,11 +49,27 @@ export function atomicWriteFile(
     if (opts.crashAt === 'rename') throw new Error('simulated crash at rename');
     try {
       renameSync(tmp, path);
-    } catch (renameErr) {
-      // Windows: rename over an existing file may fail. Remove target then retry.
-      rmSync(path, { force: true });
-      renameSync(tmp, path);
-      void renameErr;
+    } catch (firstErr) {
+      // Windows fallback, data-preserving: move the target aside first.
+      // If even that fails (e.g. the target itself is held open), the
+      // original is untouched. If the retry fails (e.g. the *temp* file is
+      // held open), restore the original from the backup before throwing.
+      const backup = join(
+        dir,
+        `.${basename(path)}.${process.pid}.${randomBytes(6).toString('hex')}.bak`,
+      );
+      try {
+        renameSync(path, backup);
+      } catch {
+        throw firstErr;
+      }
+      try {
+        renameSync(tmp, path);
+      } catch (secondErr) {
+        try { renameSync(backup, path); } catch { /* nothing more we can do */ }
+        throw secondErr;
+      }
+      try { rmSync(backup, { force: true }); } catch { /* ignore */ }
     }
   } catch (err) {
     if (fd !== undefined) {
@@ -78,7 +99,67 @@ function readPid(file: string): number | undefined {
 }
 
 function isPidAlive(pid: number): boolean {
-  try { process.kill(pid, 0); return true; } catch { return false; }
+  try { process.kill(pid, 0); return true; } catch (err: any) {
+    // EPERM means the process exists but belongs to another user.
+    return !!err && err.code === 'EPERM';
+  }
+}
+
+const STALE_TEMP_RE = /^\.(.+)\.(\d+)\.([0-9a-f]+)\.(tmp|bak)$/i;
+
+/**
+ * Recover/clean orphaned atomic-write files (`'.<name>.<pid>.<rand>.(tmp|bak)'`)
+ * whose owning pid is dead, recursively under `rootDir` (symlinked dirs are
+ * not followed). Files belonging to live pids — including our own in-flight
+ * writes — and files that don't match the naming scheme are preserved.
+ *
+ * A `.tmp` from a dead pid is a disposable partial write and is deleted.
+ * A `.bak` is different: it is the old target moved aside by the rename
+ * fallback, so if its writer was killed mid-replacement it may be the
+ * *only* surviving copy of the target. Therefore a dead-pid `.bak` whose
+ * target is missing is **restored** (renamed back to the target path)
+ * instead of deleted; only when the target exists (the replacement had
+ * already landed before the kill) is the `.bak` redundant and removed.
+ * If restoration fails, the backup is left in place — never destroy the
+ * sole copy. Returns the number of files removed or restored.
+ * Best-effort: never throws.
+ */
+export function cleanupStaleTempFiles(rootDir: string): number {
+  let handled = 0;
+  const visit = (dir: string, depth: number): void => {
+    if (depth > 32) return;
+    let entries;
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      if (entry.isSymbolicLink()) continue;
+      const abs = join(dir, entry.name);
+      try {
+        if (entry.isDirectory()) {
+          visit(abs, depth + 1);
+        } else if (entry.isFile()) {
+          const m = entry.name.match(STALE_TEMP_RE);
+          if (!m) continue;
+          const pid = Number(m[2]);
+          if (!Number.isSafeInteger(pid) || pid <= 0) continue;
+          if (isPidAlive(pid)) continue;
+          if (m[4].toLowerCase() === 'bak') {
+            const target = join(dir, m[1]);
+            if (!existsSync(target)) {
+              try {
+                renameSync(abs, target);
+                handled++;
+              } catch { /* keep the sole backup in place */ }
+              continue;
+            }
+          }
+          rmSync(abs, { force: true });
+          handled++;
+        }
+      } catch { /* ignore broken entries */ }
+    }
+  };
+  try { visit(rootDir, 0); } catch { /* ignore */ }
+  return handled;
 }
 
 /**
@@ -132,6 +213,12 @@ export function acquireStoreLock(
       throw err;
     }
     if (acquired) {
+      // Now that we hold the exclusive store lock, no other writer is
+      // active: recover/clean orphans left by killed writers (their pids
+      // are dead) so the next write starts clean and a sole surviving
+      // backup is restored to its target. Live writers' files are
+      // preserved by the pid check. Best-effort.
+      try { cleanupStaleTempFiles(dirname(lockPath)); } catch { /* ignore */ }
       return {
         release: () => {
           try { rmSync(lockPath); } catch { /* ignore */ }

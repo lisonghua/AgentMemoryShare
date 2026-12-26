@@ -119,3 +119,74 @@ test('release of a nonexistent lock throws', () => {
     assert.throws(() => store.locks.release('lock-aaaaaaaa-bbbbbbbbbbbb', 'codex'), /No lock found/);
   } finally { cleanup(dir); }
 });
+
+test('BUG-008: second acquire of an actively locked target is rejected (any owner)', () => {
+  const { store, dir } = fresh();
+  try {
+    store.locks.acquire({ scope: 'file', target: 'docs/shared.md', owner: 'codex' });
+    assert.throws(
+      () => store.locks.acquire({ scope: 'file', target: 'docs/shared.md', owner: 'claude-code' }),
+      /already locked by codex/,
+    );
+    // Even the same owner gets a fresh exclusive lock refused (exclusive scope).
+    assert.throws(
+      () => store.locks.acquire({ scope: 'file', target: 'docs/shared.md', owner: 'codex' }),
+      /already locked by codex/,
+    );
+    const active = store.locks.list();
+    assert.equal(active.length, 1); // only the original lock remains
+    assert.equal(active[0].owner, 'codex');
+    // A different target is unaffected.
+    store.locks.acquire({ scope: 'file', target: 'docs/other.md', owner: 'claude-code' });
+    assert.equal(store.locks.list().length, 2);
+  } finally { cleanup(dir); }
+});
+
+test('BUG-008: expired locks do not block re-acquire', () => {
+  const { store, dir } = fresh();
+  try {
+    store.locks.acquire({ scope: 'file', target: 'docs/stale.md', owner: 'codex', ttlMs: 1 });
+    const until = Date.now() + 20;
+    while (Date.now() < until) { /* busy wait past expiry */ }
+    const rec = store.locks.acquire({ scope: 'file', target: 'docs/stale.md', owner: 'claude-code' });
+    assert.equal(rec.owner, 'claude-code');
+  } finally { cleanup(dir); }
+});
+
+test('BUG-009: backslash spelling of the same file conflicts and blocks acquire', () => {
+  const { store, dir } = fresh();
+  try {
+    const lock = store.locks.acquire({ scope: 'file', target: 'docs/Shared.md', owner: 'codex' });
+    const conflicts = store.locks.conflictCheck('file', 'docs\\Shared.md');
+    assert.equal(conflicts.length, 1);
+    assert.equal(conflicts[0].id, lock.id);
+    assert.throws(
+      () => store.locks.acquire({ scope: 'file', target: 'docs\\Shared.md', owner: 'claude-code' }),
+      /already locked by codex/,
+    );
+    // Pure-function level: separators normalized on every platform.
+    assert.equal(lockConflictsWith({ ...lock, scope: 'file', target: 'docs/Shared.md' }, 'file', 'docs\\Shared.md'), true);
+    assert.equal(lockConflictsWith({ ...lock, scope: 'file', target: 'docs/Shared.md' }, 'file', './docs//Shared.md'), true);
+  } finally { cleanup(dir); }
+});
+
+test('BUG-009: case-variant spelling conflicts on Windows; memory ids stay case-sensitive', () => {
+  const { store, dir } = fresh();
+  try {
+    if (process.platform === 'win32') {
+      const lock = store.locks.acquire({ scope: 'file', target: 'docs/Shared.md', owner: 'codex' });
+      const conflicts = store.locks.conflictCheck('file', 'DOCS/shared.md');
+      assert.equal(conflicts.length, 1);
+      assert.equal(conflicts[0].id, lock.id);
+      assert.equal(
+        lockConflictsWith({ ...lock, scope: 'file', target: 'docs/Shared.md' }, 'file', 'DOCS/SHARED.MD'),
+        true,
+      );
+    }
+    // Memory scope is identifiers, not paths: case variants are independent
+    // on every platform.
+    store.locks.acquire({ scope: 'memory', target: 'AbcId', owner: 'codex' });
+    assert.equal(store.locks.conflictCheck('memory', 'abcid').length, 0);
+    assert.equal(store.locks.conflictCheck('memory', 'AbcId').length, 1);
+  } finally { cleanup(dir); }
+});

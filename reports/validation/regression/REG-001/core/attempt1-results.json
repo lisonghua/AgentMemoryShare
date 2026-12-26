@@ -1,0 +1,51 @@
+[
+  {
+    "id": "A06",
+    "status": "PASS",
+    "detail": "两个生成目录均被删除，第二次运行仍退出 0。",
+    "started": "2026-12-25T03:04:16.434Z",
+    "ended": "2026-12-25T03:04:19.761Z"
+  },
+  {
+    "id": "B04",
+    "status": "FAIL",
+    "detail": "ENOENT: no such file or directory, open '<FIXTURE>\\memory malformed mixed\\.memory\\memories\\broken.md'",
+    "started": "2026-12-25T03:04:19.761Z",
+    "ended": "2026-12-25T03:04:20.156Z"
+  },
+  {
+    "id": "B05",
+    "status": "FAIL",
+    "detail": "ENOENT: no such file or directory, open '<FIXTURE>\\memory malformed only\\.memory\\memories\\broken.md'",
+    "started": "2026-12-25T03:04:20.156Z",
+    "ended": "2026-12-25T03:04:20.545Z"
+  },
+  {
+    "id": "F01",
+    "status": "PASS",
+    "detail": "协商 2025-11-25，枚举 28 个工具，中文 Memory、Skills、异常响应及后续 ping 均正常，通知无响应，EOF 退出 0。",
+    "started": "2026-12-25T03:04:20.570Z",
+    "ended": "2026-12-25T03:04:21.050Z"
+  },
+  {
+    "id": "F02",
+    "status": "PASS",
+    "detail": "首包返回 -32600 Invalid Request，后续合法 ping 返回空结果，EOF 退出 0。",
+    "started": "2026-12-25T03:04:21.050Z",
+    "ended": "2026-12-25T03:04:21.535Z"
+  },
+  {
+    "id": "H01",
+    "status": "FAIL",
+    "detail": "The expression evaluated to a falsy value:\n\n  assert(existsSync(join(folder, '.memory')))\n",
+    "started": "2026-12-25T03:04:21.535Z",
+    "ended": "2026-12-25T03:04:23.532Z"
+  },
+  {
+    "id": "D06-compare",
+    "status": "FAIL",
+    "detail": "Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- '（未填写）'\n",
+    "started": "2026-12-25T03:04:23.532Z",
+    "ended": "2026-12-25T03:04:25.941Z"
+  }
+]

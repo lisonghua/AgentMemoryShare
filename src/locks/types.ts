@@ -41,16 +41,39 @@ export function isLockExpired(record: LockRecord, now = Date.now()): boolean {
   return Date.parse(record.heartbeatAt) + record.ttlMs < now;
 }
 
+/**
+ * Normalize a file/directory lock target for comparison.
+ * Separators are unified (`\` → `/`, duplicate slashes collapsed, leading
+ * `./` and trailing `/` dropped) on every platform. Case folding is applied
+ * only on Windows, where the filesystem is case-insensitive — on
+ * case-sensitive filesystems `Src/A.ts` and `src/a.ts` are different files
+ * and must stay independent. (LockManager additionally recognizes two
+ * spellings that resolve to the same existing file, on any platform.)
+ */
+export function normalizeLockPathTarget(path: string): string {
+  let norm = path
+    .trim()
+    .replace(/\\/g, '/')
+    .replace(/\/{2,}/g, '/')
+    .replace(/\/+$/, '');
+  while (norm.startsWith('./')) norm = norm.slice(2);
+  if (!norm) norm = '.';
+  if (process.platform === 'win32') norm = norm.toLowerCase();
+  return norm;
+}
+
 /** A path is `contained` by a `directory` lock if it lies under it. */
 export function pathMatchesDirectoryTarget(path: string, directoryTarget: string): boolean {
-  const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '');
-  const target = norm(directoryTarget);
-  const candidate = norm(path);
+  const target = normalizeLockPathTarget(directoryTarget);
+  const candidate = normalizeLockPathTarget(path);
   return candidate === target || candidate.startsWith(target + '/');
 }
 
 export function lockConflictsWith(lock: LockRecord, scope: LockScope, target: string): boolean {
   if (lock.scope !== scope) return false;
   if (scope === 'directory') return pathMatchesDirectoryTarget(target, lock.target);
+  if (scope === 'file') return normalizeLockPathTarget(lock.target) === normalizeLockPathTarget(target);
+  // Memory ids are identifiers, not paths: keep the exact comparison so
+  // differently-cased ids stay independent.
   return lock.target === target;
 }

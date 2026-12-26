@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync, statSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, renameSync, rmSync, writeFileSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MemoryStore } from '../store.js';
@@ -202,4 +202,54 @@ writeFileSync(me === 'A' ? process.env.RACE_DONE_A : process.env.RACE_DONE_B, me
   assert.ok(store.get(idA), 'memory from A must exist');
   assert.ok(store.get(idB), 'memory from B must exist');
   cleanup(dir);
+});
+
+test('BUG-016: next store write after a killed writer cleans its orphan temp, keeps live temps and content', () => {
+  const { store, dir } = freshStore();
+  try {
+    const mem = store.create({ title: 'Interrupt me', content: 'Original fixture body' });
+    const base = mem.file.split(/[\\/]/).pop();
+    const orphan = join(store.memoriesDir, `.${base}.999999.abcdef012345.tmp`);
+    const inFlight = join(store.memoriesDir, `.${base}.${process.pid}.abcdef012345.tmp`);
+    writeFileSync(orphan, 'partial write from killed process');
+    writeFileSync(inFlight, 'temp of a live writer');
+
+    const updated = store.update(mem.id, { content: 'Write after real child process exit.' });
+    assert.equal(updated.content, 'Write after real child process exit.');
+    assert.equal(store.get(mem.id)?.content, 'Write after real child process exit.');
+    assert.equal(existsSync(orphan), false); // dead writer's temp swept on lock acquisition
+    assert.equal(existsSync(inFlight), true); // live writer's temp preserved
+  } finally { cleanup(dir); }
+});
+
+test('BUG-018: next mutation after a crash mid-replacement restores the sole backup, then updates work', () => {
+  const { store, dir } = freshStore();
+  try {
+    const mem = store.create({ title: 'Backup crash', content: 'Original fixture body' });
+    const target = join(store.root, mem.file);
+    const originalBytes = readFileSync(target);
+    // Simulate the kill after rename(target -> .bak) completed (REG-001
+    // BACKUP-CRASH post-crash state: target missing, dead-pid bak + tmp).
+    const base = mem.file.split(/[\\/]/).pop();
+    const bak = join(store.memoriesDir, `.${base}.999999.abcdef012345.bak`);
+    const tmp = join(store.memoriesDir, `.${base}.999999.abcdef012345.tmp`);
+    renameSync(target, bak);
+    writeFileSync(tmp, 'partial replacement');
+
+    // Read-only path does not take the lock, so recovery has not run yet.
+    assert.equal(store.get(mem.id), undefined);
+
+    // The next mutation takes the store lock; cleanup restores the backup
+    // before the operation reads, so the original record is intact...
+    store.create({ title: 'Unrelated write', content: 'trigger recovery' });
+    assert.equal(store.get(mem.id)?.content, 'Original fixture body');
+    assert.ok(readFileSync(target).equals(originalBytes)); // byte-identical restore
+    assert.equal(existsSync(bak), false);
+    assert.equal(existsSync(tmp), false);
+
+    // ...and a normal update of the recovered memory succeeds.
+    const updated = store.update(mem.id, { content: 'Recovery update' });
+    assert.equal(updated.content, 'Recovery update');
+    assert.equal(store.get(mem.id)?.content, 'Recovery update');
+  } finally { cleanup(dir); }
 });

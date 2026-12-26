@@ -1,0 +1,67 @@
+[
+  {
+    "id": "A06",
+    "status": "PASS",
+    "detail": "两个生成目录均被删除，第二次运行仍退出 0。",
+    "started": "2026-12-25T03:05:51.871Z",
+    "ended": "2026-12-25T03:05:53.334Z"
+  },
+  {
+    "id": "B04",
+    "status": "PASS",
+    "detail": "有效条目继续可用，四种模式均报告坏文件。",
+    "started": "2026-12-25T03:05:53.334Z",
+    "ended": "2026-12-25T03:05:54.354Z"
+  },
+  {
+    "id": "B05",
+    "status": "PASS",
+    "detail": "四种命令均退出 0，stderr 明确指出 broken.md 和 YAML 错误，stdout 格式正常，坏文件字节未变。",
+    "started": "2026-12-25T03:05:54.354Z",
+    "ended": "2026-12-25T03:05:55.234Z"
+  },
+  {
+    "id": "F01",
+    "status": "PASS",
+    "detail": "协商 2025-11-25，枚举 28 个工具，中文 Memory、Skills、异常响应及后续 ping 均正常，通知无响应，EOF 退出 0。",
+    "started": "2026-12-25T03:05:55.235Z",
+    "ended": "2026-12-25T03:05:55.468Z"
+  },
+  {
+    "id": "F02",
+    "status": "PASS",
+    "detail": "首包返回 -32600 Invalid Request，后续合法 ping 返回空结果，EOF 退出 0。",
+    "started": "2026-12-25T03:05:55.468Z",
+    "ended": "2026-12-25T03:05:55.656Z"
+  },
+  {
+    "id": "H01",
+    "status": "PASS",
+    "detail": "真实 PowerShell 5.1 可初始化并解析带中文、空格和 & 的路径。",
+    "started": "2026-12-25T03:05:55.656Z",
+    "ended": "2026-12-25T03:05:56.260Z"
+  },
+  {
+    "id": "D06-compare",
+    "status": "PASS",
+    "detail": [
+      {
+        "label": "original",
+        "currentState": "（未填写）",
+        "files": [
+          "（暂无）",
+          "docs/keep.txt"
+        ]
+      },
+      {
+        "label": "arena",
+        "currentState": "",
+        "files": [
+          "docs/keep.txt"
+        ]
+      }
+    ],
+    "started": "2026-12-25T03:05:56.260Z",
+    "ended": "2026-12-25T03:05:58.343Z"
+  }
+]

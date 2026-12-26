@@ -1,0 +1,74 @@
+[
+  {
+    "id": "BUG-011",
+    "title": "install-hooks 同参数重跑幂等",
+    "expected": "脚本、配置、备份和规范的内容及 mtime 均保持一致，改变 root 后更新脚本。",
+    "status": "PASS",
+    "actual": "9 个脚本、配置、备份和规范文件经间隔 1.2 秒的重跑后字节与 mtime 全部一致。改用新 root 后三个脚本均包含新路径。",
+    "started_utc": "2026-12-25T03:04:02.206Z",
+    "ended_utc": "2026-12-25T03:04:04.915Z"
+  },
+  {
+    "id": "BUG-012",
+    "title": "PowerShell 5.1 中文空格路径",
+    "expected": "三个实际 .ps1 退出 0，原中文目录收到三个事件与交接，兄弟目录无乱码新增。",
+    "status": "PASS",
+    "actual": "Windows PowerShell 5.1 三个脚本均退出 0，真实“中文 项目”目录按顺序记录 session-start、pre-compact、session-end，current.md 存在，未新增乱码兄弟目录。",
+    "started_utc": "2026-12-25T03:04:05.660Z",
+    "ended_utc": "2026-12-25T03:04:09.808Z"
+  },
+  {
+    "id": "BUG-013",
+    "title": "Claude Code 生成配置实际 SessionStart",
+    "expected": "未经手改的生成 hooks 配置触发真实客户端 SessionStart，并保留用户 matcher 项及配置。",
+    "status": "PASS",
+    "actual": "Claude Code 2.1.353 通过未经手改的安装配置实际执行 SessionStart，产品脚本退出 0，生成 1 条 session-start。已有 startup matcher 和权限配置保留，重跑无重复，PreCompact/Stop 均为客户端嵌套结构。",
+    "started_utc": "2026-12-25T03:04:09.827Z",
+    "ended_utc": "2026-12-25T03:04:14.263Z"
+  },
+  {
+    "id": "BUG-014",
+    "title": "Codex 实际 Hooks 发现与保留",
+    "expected": "真实 Codex hooks/list 列出三个安装事件及脚本，既有 Hooks 保留，旧 TOML 块迁移且 MCP 保留。",
+    "status": "PASS",
+    "actual": "Codex 4 条 Hooks 中包含三个产品事件及原有用户命令，三个产品事件均可从 hooks.json 发现，信任状态为 untrusted/untrusted/untrusted。旧 TOML Hooks 块清除，MCP 保留，原配置备份逐字节一致，重跑无重复。",
+    "started_utc": "2026-12-25T03:04:14.271Z",
+    "ended_utc": "2026-12-25T03:04:16.031Z"
+  },
+  {
+    "id": "BUG-015",
+    "title": "显式 CODEX_HOME 安装/预览/备份/客户端",
+    "expected": "所有 Codex 安装入口使用显式目录，真实客户端读取成功，默认目录保持原样，未设时默认路径有效。",
+    "status": "PASS",
+    "actual": "显式 CODEX_HOME 下的预览无写入，MCP 安装、Hooks 安装和备份均落在指定目录，真实 Codex mcp get 退出 0，备用 HOME/.codex 无文件。重跑字节及 mtime 不变。",
+    "started_utc": "2026-12-25T03:04:16.038Z",
+    "ended_utc": "2026-12-25T03:04:19.807Z"
+  },
+  {
+    "id": "BUG-015-default",
+    "title": "未设置 CODEX_HOME 的默认目录",
+    "expected": "安装、预览和 Hooks 写入隔离 HOME/.codex，Codex 使用相同默认目录。",
+    "status": "FAIL",
+    "actual": "Error: No MCP server named 'memory' found.\n\n\n1 !== 0\n",
+    "started_utc": "2026-12-25T03:04:19.824Z",
+    "ended_utc": "2026-12-25T03:04:21.510Z"
+  },
+  {
+    "id": "G12",
+    "title": "Codex 实际连接本地 MCP",
+    "expected": "真实 app-server 枚举 28 个工具。",
+    "status": "PASS",
+    "actual": "Codex app-server 启动本地 MCP 并枚举 28 个工具。",
+    "started_utc": "2026-12-25T03:04:21.532Z",
+    "ended_utc": "2026-12-25T03:04:28.159Z"
+  },
+  {
+    "id": "G13",
+    "title": "客户端模型会话生命周期触发",
+    "expected": "真实客户端自动触发 PreCompact 与 Stop/SessionEnd。",
+    "status": "BLOCKED",
+    "actual": "隔离客户端配置没有登录状态，未建立模型会话，缺少真实 PreCompact 与 Stop/SessionEnd 自动触发条件。BUG-012 已验证直接执行三个脚本，BUG-013 已验证实际 Claude SessionStart，BUG-014 已验证实际 Codex 发现三个事件。",
+    "started_utc": "2026-12-25T03:04:28.174Z",
+    "ended_utc": "2026-12-25T03:04:28.174Z"
+  }
+]
